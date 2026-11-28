@@ -1,1 +1,149 @@
-# codyssey-b5-1
+# Mini Redis (B5-1)
+
+해시맵, 이중 연결 리스트, 최소 힙을 직접 구현해 만든 CLI 기반 인메모리 Key-Value 저장소입니다.
+String 명령 6종, LRU 자동 제거(maxmemory), TTL 만료를 지원합니다.
+보너스 과제 1~5(동적 배열, 스택/큐/덱, 이진 트리 순회, BST, Pub/Sub)도 모두 구현했습니다.
+
+- Python 3.8 이상. 외부 라이브러리는 필요 없습니다(표준 라이브러리만 사용).
+- `dict`, `set`, `collections`, `heapq`를 쓰지 않았습니다. 명령 분기도 `if/elif`로 처리합니다.
+
+## 실행
+
+```bash
+python3 main.py
+```
+
+```text
+mini-redis> SET user:1 "Alice"
+OK
+mini-redis> GET user:1
+"Alice"
+mini-redis> quit
+```
+
+`exit`/`quit`, Ctrl+D, Ctrl+C로 종료합니다.
+
+## 지원 명령
+
+| 명령 | 출력 |
+| --- | --- |
+| `SET key value` | `OK` / OOM 에러 |
+| `GET key` | `"value"` / `(nil)` |
+| `DEL key` | `(integer) 1` / `(integer) 0` |
+| `EXISTS key` | `(integer) 1` / `(integer) 0` |
+| `DBSIZE` | `(integer) N` |
+| `KEYS` | `1. "k1"` … / `(empty array)` |
+| `EXPIRE key seconds` | `(integer) 1` / `(integer) 0` (0 이하면 즉시 삭제) |
+| `TTL key` | `(integer) N` / `-1`(만료 없음) / `-2`(키 없음) |
+| `CONFIG SET maxmemory bytes` | `OK` (0 = 무제한) |
+| `CONFIG GET maxmemory` | 현재 설정값 (편의 기능) |
+| `INFO memory` | `used_memory` / `maxmemory` / `evicted_keys` |
+| `SUBSCRIBE channel [channel ...]` | 채널 구독 (보너스 5) |
+| `UNSUBSCRIBE [channel ...]` | 구독 해지, 인자 없으면 전체 해지 (보너스 5) |
+| `PUBLISH channel message` | 받은 구독자 수. 이 세션이 구독 중이면 메시지도 바로 출력 (보너스 5) |
+
+명령어는 대소문자를 구분하지 않습니다. 공백이 있는 값은 큰따옴표로 감쌉니다(`SET name "Kim Coding"`).
+
+## 테스트
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+테스트는 137개이고, 단위(자료구조), 통합(엔진·명령), E2E(`main.py`를 실제 프로세스로 실행)로 나뉩니다.
+TTL은 가짜 시계(`tests/fake_clock.py`)를 주입해 실제로 기다리지 않고 검증합니다.
+
+커버리지 확인(선택, `coverage` 필요):
+
+```bash
+python3 -m coverage run --source=mini_redis -m unittest discover -s tests
+python3 -m coverage report -m      # 현재 99% (보너스 포함)
+```
+
+## 시연
+
+```bash
+python3 demo/run_demo.py            # 평가 항목 1-1 ~ 1-5를 순서대로 자동 재생 (TTL 3초 실제 대기)
+python3 demo/run_demo.py --step     # Enter를 누를 때마다 한 명령씩 진행
+python3 main.py < demo/scenario_mission.txt   # 미션 예시를 그대로 재현 (입력 명령도 함께 출력)
+python3 demo/bonus_demo.py          # 보너스 1~5 시연
+```
+
+## 구조
+
+```text
+main.py                     # 진입점
+mini_redis/
+├── linked_list.py          # Node(prev, next, data), DoublyLinkedList (센티넬, 모든 연산 O(1))
+├── dynamic_array.py        # [보너스 1] 동적 배열, 가득 차면 capacity 2배 (힙 저장소·해시 버킷 테이블에 사용)
+├── hash_map.py             # FNV-1a 해시, 체이닝(버킷 = 이중 연결 리스트), 로드 팩터 0.75 초과 시 2배 확장
+├── min_heap.py             # 동적 배열 기반 최소 힙, _heapify_up/_heapify_down
+├── deque.py                # [보너스 2] 이중 연결 리스트 위의 Deque / Stack / Queue
+├── binary_tree.py          # [보너스 3] 이진 트리, 전위/중위/후위(스택)·레벨(큐) 순회, 배열→완전 이진 트리
+├── bst.py                  # [보너스 4] 이진 탐색 트리 삽입/탐색/삭제, 중위 순회 정렬
+├── pubsub.py               # [보너스 5] 채널별 구독자 목록 + 구독자별 메시지 큐
+├── store.py                # MiniRedis 엔진: HashMap + LRU 리스트 + TTL 힙, used_memory, eviction
+├── parser.py               # 입력 토큰화(큰따옴표 지원)
+├── commands.py             # 명령 분기, 인자 검사, Redis 스타일 출력, 에러 표준
+└── repl.py                 # mini-redis> 프롬프트 루프
+tests/                      # unittest 137개
+demo/                       # 시연 재생기와 시나리오
+docs/                       # 가이드, 학습 자료, 평가 대비 답변서
+STACK_QUEUE_DEQUE.md        # [보너스 2] 스택/큐/덱 조사 문서
+```
+
+## 설계 요약
+
+```text
+HashMap          key -> _Entry(value, lru_node, expire_at)    조회 평균 O(1)
+DoublyLinkedList 앞 = 최근 사용, 뒤 = 가장 오래 안 씀            갱신(move_to_front)·제거(뒤) O(1)
+MinHeap          (expire_at, key), 루트 = 가장 빨리 만료될 키      최솟값 확인 O(1), 추가 O(log n)
+```
+
+- `_Entry`가 자기 LRU 노드를 가리키므로 키를 찾자마자 노드를 O(1)로 옮길 수 있습니다.
+- 삭제(DEL, TTL 만료, LRU 제거)는 모두 `MiniRedis._delete` 한 곳을 지나므로 해시맵·리스트·`used_memory`가 어긋나지 않습니다.
+- TTL 힙은 lazy deletion을 씁니다. DEL·덮어쓰기·EXPIRE 재설정 때는 힙을 건드리지 않고, 꺼낼 때 엔트리의 현재 `expire_at`과 다르면 버립니다.
+- 만료 처리는 두 겹입니다. 매 명령 전에 `purge_expired()`가 힙 루트부터 지난 키를 지우고, 키에 접근할 때 `_get_alive()`가 한 번 더 확인합니다.
+
+## 명세 해석 결정
+
+| 쟁점 | 결정 |
+| --- | --- |
+| `used_memory` | `Σ(len(utf8(key)) + len(utf8(value)))`. 한글 1자는 3바이트 |
+| `TTL` 남은 초 | 버림(`int`). 미션 예시(`EXPIRE 3` 직후 `2`)와 일치 |
+| `evicted_keys` | LRU로 제거된 키만 셉니다. DEL과 TTL 만료는 세지 않습니다 |
+| `used_memory == maxmemory` | 초과가 아니므로 제거하지 않음 |
+| 단일 엔트리 > maxmemory | 상태를 바꾸기 전에 OOM 에러. 기존 값도 그대로 유지 |
+| maxmemory를 현재 사용량보다 낮게 설정 | 실제 Redis처럼 즉시 LRU 제거로 맞춤 |
+| `INFO` (인자 없음) | `INFO memory`와 같은 출력 |
+| `DEL k1 k2` | 명세대로 단일 키만 허용, 아니면 인자 수 에러 |
+| 정수 파싱 | `-?[0-9]+`만 허용(`3.5`, ` 5`, `1_000`, `+5`는 에러), 64비트 범위 |
+| `KEYS` 순서 | 해시 버킷 순서. 순서는 요구사항이 아님 |
+
+## 보너스 과제
+
+| # | 과제 | 구현 | 연결된 곳 |
+| --- | --- | --- | --- |
+| 1 | 동적 배열 | `dynamic_array.py`: `append`/`get`/`set`/`remove`/`pop`, 가득 차면 capacity 2배 (append 분할 상환 O(1)) | `MinHeap` 내부 저장소, `HashMap` 버킷 테이블 |
+| 2 | 스택/큐/덱 | `deque.py` + [`STACK_QUEUE_DEQUE.md`](STACK_QUEUE_DEQUE.md) | 트리 순회(스택·큐), Pub/Sub 메시지 버퍼(큐) |
+| 3 | 이진 트리 순회 | `binary_tree.py`: 전위/중위/후위/레벨, `from_array`로 힙 배열을 트리로 복원 | 힙 = 완전 이진 트리 배열 표현 검증 테스트 |
+| 4 | BST | `bst.py`: 삽입/탐색/삭제(자식 0·1·2개), 중위 순회 = 오름차순 | 키 정렬·범위 조회 확장의 기반 |
+| 5 | Pub/Sub | `pubsub.py` + `PUBLISH`/`SUBSCRIBE`/`UNSUBSCRIBE` 명령 | 채널 → 구독자 목록(`HashMap` + `DoublyLinkedList`), 구독자별 `Queue` |
+
+Pub/Sub 설계 메모
+- CLI는 클라이언트가 하나뿐이므로, 이 REPL 세션을 구독자 1명(`MiniRedis.client`)으로 둡니다.
+  `PUBLISH`는 받은 구독자 수를 출력하고, 세션이 그 채널을 구독 중이면 큐에 쌓인 메시지를 바로 이어서 보여 줍니다.
+- 허브(`PubSub`)는 여러 구독자를 지원하며 단위 테스트에서 다수 구독자 전달 순서를 검증합니다.
+- 구독자는 자기 노드 참조를 들고 있어 `UNSUBSCRIBE`가 O(1)입니다. Pub/Sub은 키 공간과 독립이라 `DBSIZE`·`used_memory`에 영향이 없습니다.
+
+```text
+mini-redis> SUBSCRIBE news
+1) "subscribe"
+2) "news"
+3) (integer) 1
+mini-redis> PUBLISH news hello
+(integer) 1
+1) "message"
+2) "news"
+3) "hello"
+```

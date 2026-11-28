@@ -1,0 +1,13 @@
+CONFIG SET maxmemory 30
+SET user:1 "Alice"
+SET user:2 "Bob"
+SET user:3 "Charlie"
+GET user:1
+INFO memory
+KEYS
+EXPIRE user:2 3
+TTL user:2
+CONFIG SET maxmemory abc
+GET
+HELLO
+quit
