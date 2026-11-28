@@ -208,5 +208,34 @@ class TestTTL(unittest.TestCase):
         self.assertEqual(self.db.evicted_keys, 0)
 
 
+    def test_repeated_expire_does_not_grow_heap_unbounded(self):
+        self.db.set("a", "1")
+        for _ in range(1000):
+            self.db.expire("a", 100)
+        self.assertLessEqual(self.db.ttl_heap_size(), 64)
+        self.assertEqual(self.db.ttl("a"), 100)
+
+    def test_heap_compaction_drops_records_of_overwritten_and_deleted_keys(self):
+        for i in range(200):
+            key = "k{}".format(i)
+            self.db.set(key, "v")
+            self.db.expire(key, 100)
+            self.db.set(key, "v2")  # TTL 초기화 → 힙 기록은 낡음
+        self.assertLessEqual(self.db.ttl_heap_size(), 2 * self.db.dbsize() + 64)
+
+    def test_expiry_still_works_after_compaction(self):
+        self.db.set("short", "1")
+        self.db.set("long", "1")
+        self.db.expire("long", 50)
+        for _ in range(500):
+            self.db.expire("short", 10)
+        self.clock.advance(10)
+        self.assertEqual(self.db.purge_expired(), 1)
+        self.assertEqual(self.db.keys(), ["long"])
+        self.clock.advance(40)
+        self.assertEqual(self.db.purge_expired(), 1)
+        self.assertEqual(self.db.ttl_heap_size(), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

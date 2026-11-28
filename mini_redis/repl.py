@@ -1,6 +1,7 @@
 """REPL(Read-Eval-Print Loop): 입력을 읽고, 파싱·실행하고, 결과를 출력하는 것을 반복한다."""
 
 import sys
+import traceback
 
 from mini_redis.commands import execute
 from mini_redis.parser import ParseError, tokenize
@@ -19,6 +20,7 @@ def handle_line(db, line):
     try:
         return execute(db, tokens)
     except Exception as err:  # 예상 못 한 오류도 에러 형식으로 보여 주고 REPL은 계속 돈다
+        traceback.print_exc(file=sys.stderr)  # 원인 추적용 기록은 stderr로 (stdout 출력 형식 유지)
         return "(error) ERR internal error: {}".format(err)
 
 

@@ -19,6 +19,10 @@ from mini_redis.pubsub import PubSub, Subscriber
 UNLIMITED = 0  # maxmemory 0 = 무제한
 TTL_KEY_MISSING = -2
 TTL_NO_EXPIRE = -1
+# 힙 압축 기준: 힙 기록 수가 (키 개수 × 배수 + 여유분)을 넘으면 살아 있는 TTL만으로 힙을 다시 만든다.
+# 재구성은 O(n)이지만 그 사이 최소 n번의 push가 있어야 하므로 push당 분할 상환 O(1)이다.
+HEAP_COMPACT_FACTOR = 2
+HEAP_COMPACT_SLACK = 64
 
 
 class OutOfMemoryError(Exception):
@@ -67,7 +71,8 @@ class MiniRedis:
     def _delete(self, key):
         """데이터·LRU·used_memory에서 key를 함께 지운다. 모든 삭제의 단일 통로.
 
-        힙은 건드리지 않는다(lazy deletion). 힙의 낡은 기록은 purge_expired가 꺼낼 때 버린다.
+        힙은 건드리지 않는다(lazy deletion). 힙의 낡은 기록은 purge_expired가 꺼낼 때 버리고,
+        너무 많이 쌓이면 _compact_heap_if_needed가 한 번에 정리한다.
         """
         entry = self._data.get(key)
         if entry is None:
@@ -117,6 +122,21 @@ class MiniRedis:
                 self._delete(key)
                 removed += 1
         return removed
+
+    def _compact_heap_if_needed(self):
+        """낡은 기록(EXPIRE 재설정, SET 덮어쓰기, DEL)이 쌓여 힙이 커지면 살아 있는 TTL만 남긴다.
+
+        힙이 커지는 곳은 expire의 push뿐이므로 여기서만 검사하면 힙 크기가 키 개수에 비례해 묶인다.
+        """
+        limit = HEAP_COMPACT_FACTOR * self._data.size() + HEAP_COMPACT_SLACK
+        if self._ttl_heap.size() <= limit:
+            return
+        heap = MinHeap()
+        for key in self._data.keys():
+            expire_at = self._data.get(key).expire_at
+            if expire_at is not None:
+                heap.push((expire_at, key))
+        self._ttl_heap = heap
 
     # ================================================================
     # String 명령
@@ -178,6 +198,7 @@ class MiniRedis:
             return True
         entry.expire_at = self._clock() + seconds
         self._ttl_heap.push((entry.expire_at, key))
+        self._compact_heap_if_needed()
         return True
 
     def ttl(self, key):
@@ -202,6 +223,10 @@ class MiniRedis:
     def memory_info(self):
         """(used_memory, maxmemory, evicted_keys)."""
         return self.used_memory, self.maxmemory, self.evicted_keys
+
+    def ttl_heap_size(self):
+        """TTL 힙에 남은 기록 수(낡은 기록 포함). 테스트·시연용."""
+        return self._ttl_heap.size()
 
     def lru_order(self):
         """LRU 순서(최근 → 오래됨) 키 목록. 테스트·시연용."""

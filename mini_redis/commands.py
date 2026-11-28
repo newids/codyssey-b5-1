@@ -26,8 +26,9 @@ def integer(n):
 
 
 def bulk(value):
-    """문자열 값은 큰따옴표로 감싸 출력한다."""
-    return '"{}"'.format(value)
+    """문자열 값은 큰따옴표로 감싸 출력한다. 값 안의 \\ 와 " 는 redis-cli처럼 이스케이프한다."""
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return '"{}"'.format(escaped)
 
 
 def wrong_args(name):

@@ -20,6 +20,11 @@ class TestStringCommands(CommandTestCase):
         self.assertEqual(self.run_cmd('SET name "Kim Coding"'), "OK")
         self.assertEqual(self.run_cmd("GET name"), '"Kim Coding"')
 
+    def test_get_escapes_quotes_and_backslashes_in_output(self):
+        self.run_cmd(r'SET q "he said \"hi\" C:\\dir"')
+        self.assertEqual(self.db.get("q"), 'he said "hi" C:\\dir')
+        self.assertEqual(self.run_cmd("GET q"), r'"he said \"hi\" C:\\dir"')
+
     def test_get_missing_is_nil(self):
         self.assertEqual(self.run_cmd("GET nope"), "(nil)")
 

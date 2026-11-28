@@ -1,3 +1,4 @@
+import contextlib
 import io
 import os
 import subprocess
@@ -49,7 +50,21 @@ class TestReplLoop(unittest.TestCase):
             def purge_expired(self):
                 raise RuntimeError("boom")
 
-        self.assertEqual(handle_line(BrokenDB(), "GET a"), "(error) ERR internal error: boom")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            result = handle_line(BrokenDB(), "GET a")
+        self.assertEqual(result, "(error) ERR internal error: boom")
+
+    def test_internal_error_traceback_goes_to_stderr(self):
+        class BrokenDB(MiniRedis):
+            def purge_expired(self):
+                raise RuntimeError("boom")
+
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            handle_line(BrokenDB(), "GET a")
+        self.assertIn("Traceback", err.getvalue())
+        self.assertIn("RuntimeError: boom", err.getvalue())
 
 
 class TestMainEndToEnd(unittest.TestCase):
