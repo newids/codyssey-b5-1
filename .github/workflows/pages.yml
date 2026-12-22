@@ -1,0 +1,42 @@
+# 시연 재생기(demo/motion/index.html)를 GitHub Pages에 배포한다.
+# 저장소 Settings > Pages > Source를 "GitHub Actions"로 한 번 설정해야 한다.
+name: Deploy demo player
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "demo/**"
+      - "mini_redis/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      # 재생기가 현재 엔진 코드로 만든 최신 파일인지도 여기서 확인된다.
+      - name: Run tests
+        run: python3 -m unittest discover -s tests
+      - name: Prepare site
+        run: |
+          mkdir _site
+          cp demo/motion/index.html _site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

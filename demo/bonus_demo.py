@@ -17,6 +17,7 @@ from mini_redis.bst import BinarySearchTree  # noqa: E402
 from mini_redis.deque import Deque, Queue, Stack  # noqa: E402
 from mini_redis.dynamic_array import DynamicArray  # noqa: E402
 from mini_redis.min_heap import MinHeap  # noqa: E402
+from mini_redis.pubsub import PubSub, Subscriber  # noqa: E402
 from mini_redis.repl import PROMPT, handle_line  # noqa: E402
 from mini_redis.store import MiniRedis  # noqa: E402
 
@@ -100,12 +101,32 @@ def demo_pubsub():
         print(handle_line(db, line))
 
 
+def demo_pubsub_many():
+    """CLI는 한 번에 한 명만 쓰므로, 여러 구독자는 허브(PubSub)를 직접 불러 보여 준다."""
+    title("보너스 5 보충. 구독자가 두 명일 때 (PubSub 직접 호출)")
+    hub, user_a, user_b = PubSub(), Subscriber("user_a"), Subscriber("user_b")
+
+    def show(call, result):
+        print("{:<42} → {}".format(call, result))
+
+    show("subscribe(user_a, 'news')", hub.subscribe(user_a, "news"))
+    show("subscribe(user_b, 'news')", hub.subscribe(user_b, "news"))
+    show("subscribe(user_b, 'sports')", hub.subscribe(user_b, "sports"))
+    show("publish('news', 'breaking news')", hub.publish("news", "breaking news"))
+    show("publish('sports', 'goal')", hub.publish("sports", "goal"))
+    show("user_a.drain()", user_a.drain())
+    show("user_b.drain()", user_b.drain())
+    show("unsubscribe(user_a, 'news')", hub.unsubscribe(user_a, "news"))
+    show("publish('news', 'update')", hub.publish("news", "update"))
+
+
 def main():
     demo_dynamic_array()
     demo_stack_queue_deque()
     demo_binary_tree()
     demo_bst()
     demo_pubsub()
+    demo_pubsub_many()
 
 
 if __name__ == "__main__":
