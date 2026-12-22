@@ -56,3 +56,17 @@ SET big "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 EXISTS big
 SET k "unclosed
 INFO memory
+
+# 2-4. 해시맵 버킷 확장 (키 7개 / 버킷 8개 = 0.875 > 0.75 → 버킷 16개)
+CONFIG SET maxmemory 0
+SET user:1 a
+SET user:2 b
+SET user:3 c
+SET user:4 d
+SET user:5 e
+SET user:6 f
+@buckets
+SET user:7 g
+@buckets
+GET user:1
+INFO memory

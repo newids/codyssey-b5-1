@@ -209,6 +209,8 @@ mini-redis> SET big "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"   # 3+36 = 39 > 30
 
 **보여줄 코드**: `hash_map.py`의 `put` 끝부분, `_resize`
 
+**보여줄 시연**: `python3 demo/run_demo.py`의 마지막 2-4 부분. 7번째 키를 넣기 전후의 버킷 수와 키 위치를 출력합니다. 재생기(`demo/motion/index.html`)의 2-4에서는 키를 옮기는 과정을 한 단계씩 볼 수 있습니다.
+
 ---
 
 ## 항목 3. 조합 설계 설명
@@ -408,5 +410,5 @@ GET key
 
 - **가짜 시계 테스트**: TTL을 `clock` 주입으로 테스트하면 3초를 기다리지 않고 만료를 검증할 수 있습니다. 시연에서는 실제로 3초를 기다립니다.
 - **테스트 목록을 평가 항목에 맞춰 이름 짓기**: 예) `test_get_on_expired_key_returns_nil_and_skips_lru_update`. 평가자가 테스트 이름만 봐도 요구사항 충족을 확인할 수 있습니다.
-- **시연 스크립트 준비(완료)**: `python3 demo/run_demo.py`가 항목 1의 1-1~1-5를 순서대로 재생하고 TTL 3초도 실제로 기다립니다. `--step`을 붙이면 Enter를 누를 때마다 한 명령씩 진행합니다. 미션 예시만 빠르게 보이려면 `python3 main.py < demo/scenario_mission.txt`를 실행합니다.
+- **시연 스크립트 준비(완료)**: `python3 demo/run_demo.py`가 항목 1의 1-1~1-5와 2-4(버킷 확장)를 순서대로 재생하고 TTL 3초도 실제로 기다립니다. `--step`을 붙이면 Enter를 누를 때마다 한 명령씩 진행합니다. 미션 예시만 빠르게 보이려면 `python3 main.py < demo/scenario_mission.txt`를 실행합니다.
 - `KEYS` 출력 순서는 해시 버킷 순서라 예시와 다를 수 있습니다. 순서는 요구사항이 아니라고 미리 설명합니다.

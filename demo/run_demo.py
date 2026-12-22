@@ -6,6 +6,7 @@
 시나리오 문법
     # 제목        → 구분선과 함께 제목 출력 (Mini Redis 명령이 아님)
     @sleep N     → N초 실제 대기
+    @buckets     → 해시맵 내부의 버킷 수와 키 위치 출력 (Mini Redis 명령이 아님)
     그 외        → Mini Redis 명령으로 실행
 
 사용법
@@ -28,6 +29,16 @@ from mini_redis.store import MiniRedis  # noqa: E402
 
 DEFAULT_SCENARIO = os.path.join(ROOT, "demo", "scenario_full.txt")
 SLEEP_DIRECTIVE = "@sleep"
+BUCKETS_DIRECTIVE = "@buckets"
+
+
+def bucket_report(db):
+    """해시맵의 버킷 수, 키 수, 로드 팩터와 키가 든 버킷 번호."""
+    table = db._data
+    places = ["[{}] {}".format(index, ", ".join(node.data.key for node in bucket.iter_nodes()))
+              for index, bucket in enumerate(table._buckets) if bucket is not None and len(bucket) > 0]
+    return "버킷 {}개, 키 {}개, 로드 팩터 {:g}\n{}".format(
+        table.capacity(), table.size(), table.size() / table.capacity(), "  ".join(places))
 
 
 def _wait(seconds):
@@ -51,6 +62,9 @@ def play(path, delay, step):
             continue
         if stripped.startswith(SLEEP_DIRECTIVE):
             _wait(int(stripped.split()[1]))
+            continue
+        if stripped == BUCKETS_DIRECTIVE:
+            print("(해시맵 내부) " + bucket_report(db))
             continue
         if step:
             input("{}{}  [Enter]".format(PROMPT, stripped))

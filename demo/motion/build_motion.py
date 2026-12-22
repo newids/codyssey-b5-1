@@ -17,18 +17,20 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEMO = os.path.dirname(HERE)
 sys.path.insert(0, os.path.dirname(DEMO))
+sys.path.insert(0, DEMO)
 
 from mini_redis.binary_tree import BinaryTree  # noqa: E402
 from mini_redis.bst import BinarySearchTree  # noqa: E402
 from mini_redis.deque import Deque, Queue, Stack  # noqa: E402
 from mini_redis.dynamic_array import DynamicArray  # noqa: E402
-from mini_redis.hash_map import HashMap, fnv1a_hash  # noqa: E402
+from mini_redis.hash_map import INITIAL_CAPACITY, MAX_LOAD_FACTOR, HashMap, fnv1a_hash  # noqa: E402
 from mini_redis.linked_list import DoublyLinkedList  # noqa: E402
 from mini_redis.min_heap import MinHeap  # noqa: E402
 from mini_redis.parser import ParseError, tokenize  # noqa: E402
 from mini_redis.pubsub import PubSub, Subscriber  # noqa: E402
 from mini_redis.repl import EXIT_WORDS, handle_line  # noqa: E402
 from mini_redis.store import MiniRedis, OutOfMemoryError, entry_size  # noqa: E402
+from run_demo import bucket_report  # noqa: E402
 
 COMMAND_DELAY = 0.15  # run_demo.py의 기본 --delay와 같다
 
@@ -78,9 +80,53 @@ class TracedMap(HashMap):
     def __init__(self, db):
         super().__init__()
         self._db = db
+        self.old = None  # 확장하는 동안 아직 옮기지 않은 [키, 값, 만료 시각]을 기존 버킷별로 담는다
 
     def put(self, key, value):
+        before = self.capacity()
         super().put(key, value)
+        if self.capacity() == before:  # 확장했다면 _resize가 확장 전에 이미 기록했다
+            self._trace_put(key)
+
+    def _resize(self, new_capacity):
+        key, size, before = self._db._last_key, self.size(), self.capacity()
+        self._trace_put(key)
+        load = "{} ÷ {} = {:g}".format(size, before, size / before)
+        self._db.trace("load", "키 {}개를 버킷 {}개로 나누면 {:g}로 0.75를 넘습니다.".format(
+            size, before, size / before), "HashMap.put", key,
+                       why="이 값이 로드 팩터입니다. 클수록 한 버킷에 키가 여러 개 몰려 찾는 데 오래 걸리므로, 0.75를 넘으면 버킷을 2배로 늘립니다.",
+                       at=[("hash", load)])
+        self.old = self._db.bucket_state()
+        super()._resize(new_capacity)
+        self.old = None
+        self._db.trace("resized", "새 버킷 배열을 해시맵으로 쓰고 기존 배열은 버립니다.", "HashMap._resize", key,
+                       why="로드 팩터가 {:g}로 내려갔습니다. 모든 키를 옮기므로 확장 한 번은 O(n)이지만, 2배씩 늘려 드물게 일어나므로 저장 한 번의 평균은 O(1)입니다.".format(
+                           size / new_capacity),
+                       at=[("hash", "버킷 {}개".format(new_capacity))])
+
+    def _insert_new(self, key, value):
+        if self.old is None:
+            super()._insert_new(key, value)
+            return
+        before, now = len(self.old), self.capacity()
+        if all(bucket is None for bucket in self._buckets):
+            self._db.trace("grow", "버킷이 {}개인 새 배열을 만듭니다.".format(now), "HashMap._resize",
+                           why="아직 비어 있습니다. 키가 들어갈 버킷은 해시값을 버킷 수로 나눈 나머지라서, 버킷 수가 바뀌면 자리를 다시 계산해야 합니다.",
+                           at=[("new", "빈 버킷 {}개".format(now)), ("old", "기존 버킷 {}개".format(before))])
+        source = fnv1a_hash(key) % before
+        super()._insert_new(key, value)
+        index = self._index(key)
+        self.old[source] = [pair for pair in self.old[source] if pair[0] != key]
+        if index == source:
+            cap = "{} 키는 새 배열에서도 {}번 버킷입니다.".format(key, index)
+            why = "해시값을 {} 나눈 나머지도 {}입니다. 번호는 같지만 새 배열로 옮겨 담아야 합니다.".format(josa_ro(now), index)
+        else:
+            cap = "{} 키를 {}번 버킷에서 {}번 버킷으로 옮깁니다.".format(key, source, index)
+            why = "해시값을 {} 나눈 나머지는 {}입니다. 버킷이 2배가 되면 번호는 그대로이거나 {}만큼 커집니다.".format(josa_ro(now), index, before)
+        self._db.trace("rehash", cap, "HashMap._insert_new", key, ms=2600, why=why,
+                       at=[("new", "{}번 버킷".format(index)), ("old", "{}번 버킷에서 꺼냄".format(source))])
+
+    def _trace_put(self, key):
         index = self._index(key)
         self._db.trace("put", "해시맵 {}번 버킷에 키와 값을 저장합니다.".format(index), "HashMap.put", key,
                        why="엔트리에는 값과 함께 LRU 노드의 위치도 적어 둡니다. 점선이 그 연결이고, 나중에 노드를 바로 찾는 데 씁니다.",
@@ -220,6 +266,7 @@ class TracedRedis(MiniRedis):
         self._used = 0
         self._evicted = 0
         self._quiet = True
+        self.brief = False  # True면 중간 단계를 기록하지 않는다
         self._ledger = []  # used_memory에 반영된 [키, 바이트]
         self._ttl_total = {}
         self._peeked = None
@@ -238,14 +285,18 @@ class TracedRedis(MiniRedis):
         entry = HashMap.get(self._data, item[1])
         return entry is not None and entry.expire_at == item[0]
 
+    def bucket_state(self):
+        return [[] if bucket is None else [
+            [n.data.key, n.data.value.value, n.data.value.expire_at] for n in bucket.iter_nodes()]
+            for bucket in self._data._buckets]
+
     def snapshot(self):
-        buckets = []
-        for bucket in self._data._buckets:
-            buckets.append([] if bucket is None else [
-                [n.data.key, n.data.value.value, n.data.value.expire_at] for n in bucket.iter_nodes()])
         heap = [[e, k, self.is_live((e, k)), self._ttl_total.get(k, 1)] for e, k in self._ttl_heap.to_list()]
-        return {"b": buckets, "lru": self.lru_order(), "heap": heap, "mem": [list(x) for x in self._ledger],
+        state = {"b": self.bucket_state(), "lru": self.lru_order(), "heap": heap, "mem": [list(x) for x in self._ledger],
                 "used": self._used, "max": self.maxmemory, "ev": self._evicted, "t": round(self.now, 2)}
+        if self._data.old is not None:
+            state["old"] = [list(bucket) for bucket in self._data.old]
+        return state
 
     def pubsub_snapshot(self):
         channels = [[c, [n.data.name for n in self.pubsub._channels.get(c).iter_nodes()]]
@@ -254,7 +305,7 @@ class TracedRedis(MiniRedis):
 
     def trace(self, op, cap, src, key=None, **extra):
         self._last_key = key if key is not None else self._last_key
-        if self._quiet:
+        if self._quiet or self.brief:
             return
         state = self.pubsub_snapshot() if self.rec.chapters[-1]["scene"] == "pubsub" else self.snapshot()
         self.rec.step(op, cap, src, state, key, **extra)
@@ -276,7 +327,7 @@ class TracedRedis(MiniRedis):
         if diff > 0:
             why = "{} 크기는 키와 값의 바이트 수를 더한 {}바이트입니다.".format(key, diff)
             if self.maxmemory == 0:
-                why += " 아직 maxmemory를 정하지 않아 한도가 없습니다."
+                why += " maxmemory가 0이라 한도가 없습니다."
             elif value <= self.maxmemory:
                 why += " 한도 {} 이하이므로 다른 키를 지울 필요가 없습니다.".format(self.maxmemory)
             else:
@@ -308,8 +359,8 @@ class TracedRedis(MiniRedis):
             index = hashed % self._data.capacity()
             self.trace("find", "{} 키가 있는지 {}번 버킷을 확인합니다. {}.".format(
                 key, index, "찾았습니다" if entry is not None else "없습니다"), "HashMap._find_node", key, bucket=index,
-                why="키 이름을 해시 함수로 숫자 {} 바꾸고 버킷 수 8로 나눈 나머지가 {}입니다. 그래서 한 버킷만 보면 됩니다.".format(
-                    josa_ro(hashed), index), at=[("hash", "{}번 버킷 확인".format(index))])
+                why="키 이름을 해시 함수로 숫자 {} 바꾸고 버킷 수 {} 나눈 나머지가 {}입니다. 그래서 한 버킷만 보면 됩니다.".format(
+                    josa_ro(hashed), josa_ro(self._data.capacity()), index), at=[("hash", "{}번 버킷 확인".format(index))])
         return entry
 
     def _evict_if_needed(self):
@@ -416,9 +467,16 @@ def explain(db, tokens, out):
                 "채널과 메시지는 키가 아닙니다. 구독과 발행을 여러 번 했어도 키 개수는 늘지 않습니다.", [cmdbox]
         return "저장된 키 개수를 출력합니다.", "HashMap.size", \
             "해시맵이 개수를 따로 세고 있어 버킷을 훑지 않고 바로 답합니다.", [cmdbox, ("hash", "키 {}개".format(db._data.size()))]
+    if cmd == "INFO" and db._data.capacity() > INITIAL_CAPACITY:
+        return "메모리 상태를 출력합니다.", "MiniRedis.memory_info", \
+            "used_memory는 키와 값의 바이트만 더합니다. 버킷이 {}개로 늘었어도 버킷이 차지하는 공간은 세지 않아 사용량이 늘지 않습니다.".format(
+                db._data.capacity()), [cmdbox, ("mem", "키와 값만 계산")]
     if cmd == "INFO":
         return "메모리 상태를 출력합니다.", "MiniRedis.memory_info", \
             "현재 사용량, 한도, 한도 때문에 지운 키 개수입니다. 위쪽 막대에 보이는 값과 같습니다.", [cmdbox, ("mem", "같은 값")]
+    if cmd == "CONFIG" and db.maxmemory == 0:
+        return "메모리 한도를 없앱니다.", "MiniRedis.set_maxmemory", \
+            "0은 한도가 없다는 뜻입니다. 키를 7개까지 저장하는 동안 LRU 제거가 일어나지 않도록 합니다.", [("mem", "한도 없음"), cmdbox]
     if cmd == "CONFIG":
         return "메모리 한도를 {}바이트로 정합니다.".format(db.maxmemory), "MiniRedis.set_maxmemory", \
             "이제 used_memory가 {} 넘으면 가장 오래 쓰지 않은 키부터 지웁니다. 빨간 세로선이 한도입니다.".format(
@@ -486,6 +544,32 @@ def run_command(rec, db, line):
     db.trace("error" if out.startswith("(error)") else "out", cap, src, why=why, at=at, show=True)
 
 
+def run_brief_set(rec, db, line):
+    """버킷을 채우는 SET. 처리 과정은 앞 장에서 보았으므로 결과 한 단계만 기록한다."""
+    tokens = tokenize(line)
+    rec.command(line, tokens)
+    db.now += COMMAND_DELAY
+    db.brief = True
+    rec.output(handle_line(db, line))
+    db.brief = False
+    size, buckets = db._data.size(), db._data.capacity()
+    why = "버킷 확장을 보기 위해 키를 하나씩 채웁니다. 키가 {}개이므로 로드 팩터는 {:.3g}입니다.".format(size, size / buckets)
+    if size / buckets == 0.75:
+        why = "로드 팩터가 0.75가 됐습니다. 0.75를 넘을 때 늘리는 규칙이므로 아직 늘리지 않습니다."
+    db.trace("put", "{} {}번 버킷에 저장합니다.".format(josa(tokens[1], "을", "를"), db._data._index(tokens[1])), "HashMap.put", tokens[1],
+             ms=1800, why=why, at=[("hash", "{} ÷ {} = {:.3g}".format(size, buckets, size / buckets))], show=True)
+
+
+def show_buckets(rec, db):
+    rec.command("@buckets", prompt=False)
+    rec.output(bucket_report(db))
+    grown = db._data.capacity() > INITIAL_CAPACITY
+    db.trace("out", "해시맵 내부의 버킷 수와 키 위치를 출력합니다.", "run_demo.bucket_report", show=True,
+             why="Mini Redis 명령이 아니라 시연용 표시입니다. " + (
+                 "확장 전과 비교하면 버킷이 2배가 됐고, 키 일부는 번호가 8만큼 커졌습니다." if grown
+                 else "이 상태에서 새 키가 하나 더 들어오면 버킷을 늘려야 합니다."), at=[("cmd", "출력"), ("hash", "버킷 {}개".format(db._data.capacity()))])
+
+
 def run_sleep(rec, db, seconds):
     rec.command("@sleep {}".format(seconds), prompt=False)
     for i in range(1, seconds + 1):
@@ -514,6 +598,7 @@ EVAL_CHAPTERS = (
     ("e1-4", "1-4", "TTL 만료", "만료 시각이 힙에 들어가고, 3초 뒤 다음 명령에서 키가 지워지는 과정을 봅니다."),
     ("e1-4b", "1-4 보충", "TTL 초기화와 즉시 삭제", "SET으로 덮어쓰면 TTL이 사라지고, EXPIRE 0은 키를 바로 지웁니다."),
     ("e1-5", "1-5", "에러 처리", "잘못된 명령은 단계별 검사에서 멈추고 저장소 상태를 바꾸지 않습니다."),
+    ("e2-4", "2-4", "해시맵 버킷 확장", "키가 7개가 되면 버킷을 8개에서 16개로 늘립니다. 새 배열을 만들고 키를 하나씩 옮기는 과정을 봅니다."),
 )
 
 
@@ -526,6 +611,10 @@ def trace_eval():
             rec.chapter(*next(chapters), "store")
         elif line.startswith("@sleep"):
             run_sleep(rec, db, int(line.split()[1]))
+        elif line == "@buckets":
+            show_buckets(rec, db)
+        elif rec.chapters[-1]["id"] == "e2-4" and line.startswith("SET") and db._data.size() < INITIAL_CAPACITY * MAX_LOAD_FACTOR:
+            run_brief_set(rec, db, line)
         else:
             run_command(rec, db, line)
     return rec.chapters

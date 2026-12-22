@@ -98,6 +98,10 @@ main{--tone:var(--blue)}main.red{--tone:var(--red)}main.time{--tone:var(--time)}
 #wire{position:absolute;inset:0;z-index:5;width:100%;height:100%;pointer-events:none;overflow:visible}
 #wire path{fill:none;stroke:var(--blue);stroke-width:3;stroke-dasharray:7 5}
 #wire circle{fill:var(--blue);stroke:var(--cell);stroke-width:2}
+/* 버킷 16개: 0~7번과 8~15번을 두 줄로 나란히 둔다 */
+.b16{display:grid;grid-auto-flow:column;grid-template:repeat(8,auto)/repeat(2,minmax(0,1fr));gap:0 10px}
+.b16 .key{font-size:14px;padding:8px;gap:2px 6px}
+.lru.many{gap:16px 6px}.lru.many .key{font-size:14px;padding:4px 7px}
 /* 보너스 */
 .cells{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:22px}
 .cells>div{aspect-ratio:1;max-height:110px;width:100%;border:1px dashed var(--line);border-radius:10px;position:relative}
@@ -143,7 +147,8 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;displ
 @media(min-width:1000px) and (max-height:860px){
  #right{padding-block:10px;gap:12px}#left{padding-block:12px}#cap{min-height:117px;gap:2px}#text{font-size:20px}#why{font-size:16px;line-height:1.4}#stage,.col{gap:12px}.pane{padding:10px 14px}
  .mem{margin-top:8px;height:36px}.seg{height:36px;line-height:34px}.lim i{bottom:11px}
- .bk{margin-top:2px}.slot{min-height:25px}.slot .key{padding:2px 10px;font-size:14px;line-height:1.35}.bks h3{margin-bottom:3px}.big b{font-size:24px}.lru{margin-top:6px}.lru+.ends{margin-top:16px}.dq{padding:12px 18px}
+ .bk{margin-top:1px}.slot{min-height:25px}.slot .key{padding:2px 10px;font-size:14px;line-height:1.35}.bks h3{margin-bottom:3px}.big b{font-size:24px}.lru{margin-top:6px}.lru+.ends{margin-top:16px}.dq{padding:12px 18px}
+ .lru.many{row-gap:12px}.lru.many+.ends{margin-top:8px}.rec{margin-top:6px;padding:5px 12px}
 }
 @media(min-width:1000px) and (min-height:680px){#app{height:100%}main{min-height:0}#left,#right{min-height:0}}
 @media(max-width:999px){
@@ -159,7 +164,7 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;displ
  .dq{grid-template-columns:minmax(0,1fr);gap:8px}.tube,.got{min-height:56px}.ball{width:38px;height:38px}
  .nd{min-width:40px;height:40px;padding:0 7px;font-size:14px}
  #time button{font-size:0;padding-top:16px}#time i{margin:0}#ctl button{padding:0 11px;font-size:14px}#ctl #play{min-width:84px}#ctl .xs{display:none}
- .cells{gap:5px}#wire{display:none}
+ .cells{gap:5px}#wire{display:none}.b16{display:block}.many .seg{font-size:0}
 }
 </style>
 </head>
@@ -196,7 +201,7 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;displ
 const DATA=/*DATA*/[];
 const $=s=>document.querySelector(s),esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
-const OPS={input:['입력'],find:['버킷 확인'],link:['LRU 추가'],lru:['LRU 순서'],put:['저장'],mem:['메모리'],over:['한도 초과','red'],remove:['삭제','red'],evict:['한도 맞춤'],ttl:['TTL','time'],wait:['대기','time'],out:['출력'],error:['에러','red'],sub:['Pub/Sub'],drop:['전달 없음','red']};
+const OPS={input:['입력'],find:['버킷 확인'],link:['LRU 추가'],lru:['LRU 순서'],put:['저장'],mem:['메모리'],over:['한도 초과','red'],remove:['삭제','red'],evict:['한도 맞춤'],ttl:['TTL','time'],wait:['대기','time'],out:['출력'],error:['에러','red'],sub:['Pub/Sub'],load:['0.75 초과'],grow:['새 배열'],rehash:['키 옮기기'],resized:['확장 완료'],drop:['전달 없음','red']};
 const NAME={b1:{over:'가득 참',mem:'2배 확장',put:'값 쓰기',remove:'삭제'},b2:{put:'넣기',remove:'꺼내기'},b3:{put:'끝에 추가',find:'방문',lru:'자리 교환'},b4:{put:'삽입',find:'비교',over:'대신할 키',remove:'연결'}};
 const label=f=>NAME[f.c.id]?.[f.st.op]||OPS[f.st.op][0],tone=f=>f.c.id==='b2'||f.c.id==='b4'?'':OPS[f.st.op][1]||'';
 const SPEEDS=[1,1.5,2,3,.5,.75];
@@ -220,11 +225,12 @@ function store(s,st){
   const seg=s.mem.map(([k,n])=>{const h=`<div class="${cls('seg')}" data-k="m:${esc(k)}" data-w="${n/total*100}" style="left:${x/total*100}%;width:${n/total*100}%;${k===st.k&&RED.includes(st.op)?'background:var(--redT);color:var(--red)':''}">${esc(k)} ${n}</div>`;x+=n;return h}).join('');
   const ttl=e=>e==null?'':`<span class="ttl">${e-s.t>0?secs(e-s.t)+' 남음':'만료 시각 지남'}</span>`;
   const scan=st.show&&st.src==='HashMap.keys';
+  const table=(at,name,bs)=>`<div class="pane bks" data-at="${at}"><h3>${name} <small>버킷 ${bs.length}개, 키 ${bs.flat().length}개</small></h3><div class="${bs.length>8?'b16':''}">${bs.map((b,n)=>`<div class="bk"><i>${n}</i><div class="${cls('slot',(st.bucket===n||scan&&b.length)&&'look')}">${b.map(([k,v,e])=>`<div class="${cls('key',hot(k))}" data-k="d:${esc(k)}" data-from="cmd">${esc(k)}<span>"${esc(v)}"</span>${ttl(e)}</div>`).join('')}</div></div>`).join('')}</div></div>`;
   return `<div class="pane wide" data-at="mem"><div class="big"><span>used_memory<b class="${s.max&&s.used>s.max?'hot':''}" id="used">${s.used}</b>${st.diff?`<i class="diff" style="font-style:normal">${st.diff>0?'+':''}${st.diff}</i>`:''}</span><span>maxmemory<b>${s.max||'무제한'}</b></span><span id="ev">evicted_keys<b>${s.ev}</b></span><span>경과<b>${secs(s.t)}</b></span></div>
-  <div class="mem">${seg}${s.max?`<div class="lim" style="left:${s.max/total*100}%">${s.used>s.max?'':'<i>한도</i>'}</div>`:''}</div></div>
-  <div class="pane bks" data-at="hash"><h3>해시맵 <small>버킷 8개, 키 ${s.b.flat().length}개</small></h3>${s.b.map((b,n)=>`<div class="bk"><i>${n}</i><div class="${cls('slot',(st.bucket===n||scan&&b.length)&&'look')}">${b.map(([k,v,e])=>`<div class="${cls('key',hot(k))}" data-k="d:${esc(k)}" data-from="cmd">${esc(k)}<span>"${esc(v)}"</span>${ttl(e)}</div>`).join('')}</div></div>`).join('')}</div>
-  <div class="col"><div class="pane" data-at="lru"><h3>LRU 리스트</h3><div class="lru">${s.lru.map((k,n)=>(n?'<em>⇄</em>':'')+`<div class="${cls('key',hot(k))}" data-k="l:${esc(k)}" data-from="cmd">${esc(k)}</div>`).join('')||'<span class="note">노드 없음</span>'}</div><div class="ends"><span>맨 앞: 가장 최근</span><span>맨 뒤: 먼저 제거</span></div></div>
-  <div class="pane" data-at="heap"><h3>TTL 최소 힙 <small>루트가 가장 빨리 만료</small></h3>${s.heap.map(([e,k,live,tot],n)=>{const r=Math.max(0,e-s.t);return`<div class="${cls('rec',live?st.op==='ttl'||st.op==='wait'?'on':'':'old')}" data-k="h:${esc(k)}:${e}" data-from="d:${esc(k)}"><p><span>[${n}] ${esc(k)}</span><span>${live?r>0?secs(r)+' 남음':'만료 시각 지남':'낡은 기록'}</span></p><p class="note">만료 시각 ${secs(e)}</p>${live?`<div class="left"><i data-bar="h:${esc(k)}" data-w="${r/tot*100}" style="width:${r/tot*100}%"></i></div>`:''}</div>`}).join('')||'<p class="none">만료 시각이 설정된 키가 없습니다.</p>'}</div></div>`}
+  <div class="${cls('mem',s.mem.length>5&&'many')}">${seg}${s.max?`<div class="lim" style="left:${s.max/total*100}%">${s.used>s.max?'':'<i>한도</i>'}</div>`:''}</div></div>
+  ${s.old?table('old','기존 버킷 배열',s.old)+table('new','새 버킷 배열',s.b):table('hash','해시맵',s.b)}
+  ${s.old?'':`<div class="col"><div class="pane" data-at="lru"><h3>LRU 리스트</h3><div class="${cls('lru',s.lru.length>3&&'many')}">${s.lru.map((k,n)=>(n?'<em>⇄</em>':'')+`<div class="${cls('key',hot(k))}" data-k="l:${esc(k)}" data-from="cmd">${esc(k)}</div>`).join('')||'<span class="note">노드 없음</span>'}</div><div class="ends"><span>맨 앞: 가장 최근</span><span>맨 뒤: 먼저 제거</span></div></div>
+  <div class="pane" data-at="heap"><h3>TTL 최소 힙 <small>루트가 가장 빨리 만료</small></h3>${s.heap.map(([e,k,live,tot],n)=>{const r=Math.max(0,e-s.t);return`<div class="${cls('rec',live?st.op==='ttl'||st.op==='wait'?'on':'':'old')}" data-k="h:${esc(k)}:${e}" data-from="d:${esc(k)}"><p><span>[${n}] ${esc(k)}</span><span>${live?r>0?secs(r)+' 남음':'만료 시각 지남':'낡은 기록'}</span></p><p class="note">만료 시각 ${secs(e)}</p>${live?`<div class="left"><i data-bar="h:${esc(k)}" data-w="${r/tot*100}" style="width:${r/tot*100}%"></i></div>`:''}</div>`}).join('')||'<p class="none">만료 시각이 설정된 키가 없습니다.</p>'}</div></div>`}`}
 function array(s,st){
   return `<div class="pane full" data-at="arr"><div class="big"><span>length<b>${s.items.length}</b></span><span>capacity<b class="${st.op==='over'?'hot':''}">${s.cap}</b></span><span>누적 복사<b>${s.copied}</b></span></div><div class="cells">${Array.from({length:s.cap},(_,n)=>`<div>${n<s.items.length?`<div class="${cls('val',s.items[n]===st.k&&'on')}" data-k="a:${s.items[n]}" data-from="cmd">${s.items[n]}</div>`:''}<small>${n}</small></div>`).join('')}</div></div>`}
 function deque(s){
@@ -258,7 +264,7 @@ function move(html,scene,st,animate){
   const at=st.at.map(a=>a[0]),panes=[...stage.querySelectorAll('.pane')];
   if(panes.some(e=>at.includes(e.dataset.at)))panes.forEach(e=>e.classList.toggle('dim',!at.includes(e.dataset.at)));
   const fresh=[...stage.querySelectorAll('[data-k]')].map(e=>({e,r:box(e),k:e.dataset.k}));
-  if(scene==='store'&&(st.op==='put'||st.op==='lru'))wire(st,fresh);
+  if(scene==='store'&&(st.op==='put'&&at.includes('lru')||st.op==='lru'))wire(st,fresh);
   if(!animate||calm.matches)return;
   /* 시선을 먼저 옮긴다: 테두리가 볼 곳에 도착한 뒤(lead) 요소가 움직이고, 도착하면 한 번 퍼지는 고리로 끝난다 */
   const v=Math.min(SPEEDS[pace],2),d=620/v,lead=340/v,ease='cubic-bezier(.3,.8,.25,1)',go=(e,f)=>e.animate(f,{duration:d,delay:lead,fill:'backwards',easing:ease});
@@ -278,7 +284,7 @@ function move(html,scene,st,animate){
   }
   stage.querySelectorAll('[data-w]').forEach(e=>{const b=bars[e.dataset.k||e.dataset.bar];if(b!=null&&b!==e.dataset.w)e.animate([{width:b+'%'},{width:e.dataset.w+'%'}],{delay:st.op==='wait'?0:lead,fill:'backwards',duration:st.op==='wait'?1000/SPEEDS[pace]:d,easing:st.op==='wait'?'linear':ease})});
   /* 사라진 요소는 복제본이 아래로 빠지며 사라진다 */
-  for(const[k,{r,e}]of old)if(!keys.has(k)&&!k.startsWith('v:')){
+  for(const[k,{r,e}]of old)if(!keys.has(k)&&!k.startsWith('v:')&&!st.s.old){
     const g=e.cloneNode(true);g.classList.add('ghost');g.removeAttribute('data-k');
     g.style.cssText+=`;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;transform:none`;
     stage.append(g);g.animate([{transform:'none',opacity:1},{transform:'translateX(-5px)',offset:.12},{transform:'translateX(5px)',offset:.24},{transform:'none',opacity:1,offset:.36},{transform:'translateY(60px) scale(.7)',opacity:0}],{duration:d*1.5,delay:lead,easing:'ease-in',fill:'both'}).onfinish=()=>g.remove()}
