@@ -170,15 +170,21 @@ class TracedHub(PubSub):
 
     def subscribe(self, subscriber, channel):
         count = super().subscribe(subscriber, channel)
-        self._db.trace("sub", "{} 채널의 구독자 목록에 cli를 추가합니다.".format(channel), "PubSub.subscribe", channel,
-                       why="cli는 지금 명령을 입력하는 이 세션입니다. 이제 {} 채널에 발행한 메시지를 받습니다.".format(channel),
+        self._db.trace("sub", "{} 채널의 구독자 목록에 {}를 추가합니다.".format(channel, subscriber.name), "PubSub.subscribe", channel,
+                       why="{} {} 채널에 발행한 메시지를 받습니다.".format(
+                           "user_a는 지금 명령을 입력하는 사람입니다. 이제" if len(self._db.clients) == 1
+                           else "같은 채널을 여러 명이 구독할 수 있습니다. 이제 {}도".format(subscriber.name)
+                           if len(self._channels.get(channel)) > 1 else "이제 {}가".format(subscriber.name), channel),
                        at=[("ch", "{} 구독 추가".format(channel))])
         return count
 
     def unsubscribe(self, subscriber, channel):
         count = super().unsubscribe(subscriber, channel)
-        self._db.trace("sub", "{} 채널의 구독자 목록에서 cli를 뺍니다.".format(channel), "PubSub.unsubscribe", channel,
-                       why="구독자가 한 명도 남지 않은 채널은 목록에서 사라집니다. 이후 {} 메시지는 받지 않습니다.".format(channel),
+        left = self._channels.contains(channel)
+        self._db.trace("sub", "{} 채널의 구독자 목록에서 {}를 뺍니다.".format(channel, subscriber.name), "PubSub.unsubscribe", channel,
+                       why="{}는 이제 {} 메시지를 받지 않습니다. {}".format(
+                           subscriber.name, channel, "남은 구독자는 그대로 받습니다." if left
+                           else "구독자가 한 명도 남지 않은 채널은 목록에서 사라집니다."),
                        at=[("ch", "{} 구독 해지".format(channel))])
         return count
 
@@ -192,15 +198,15 @@ class TracedHub(PubSub):
 
 
 class TracedSubscriber(Subscriber):
-    def __init__(self, db):
-        super().__init__("cli")
+    def __init__(self, db, name):
+        super().__init__(name)
         self._db = db
 
     def deliver(self, channel, message):
         super().deliver(channel, message)
-        self._db.trace("sub", "{} 채널을 구독 중인 cli의 큐에 메시지를 넣습니다.".format(channel), "Subscriber.deliver", channel,
+        self._db.trace("sub", "{} 채널을 구독 중인 {}의 큐에 메시지를 넣습니다.".format(channel, self.name), "Subscriber.deliver", channel,
                        why="채널의 구독자 목록을 보고 각 구독자의 큐 맨 뒤에 넣습니다. 구독자는 도착한 순서대로 꺼내 읽습니다.",
-                       at=[("q", "메시지 도착"), ("ch", "구독자 확인")])
+                       at=[("q{}".format(self._db.clients.index(self)), "{}에게 도착".format(self.name)), ("ch", "구독자 확인")])
 
 
 class TracedRedis(MiniRedis):
@@ -222,7 +228,8 @@ class TracedRedis(MiniRedis):
         self._lru = TracedLRU(self)
         self._ttl_heap = TracedTTLHeap(self)
         self.pubsub = TracedHub(self)
-        self.client = TracedSubscriber(self)
+        self.client = TracedSubscriber(self, "user_a")  # 화면에서는 cli 대신 사람 이름처럼 보이게 한다
+        self.clients = [self.client]
         self._last_key = None
         self._quiet = False
 
@@ -243,7 +250,7 @@ class TracedRedis(MiniRedis):
     def pubsub_snapshot(self):
         channels = [[c, [n.data.name for n in self.pubsub._channels.get(c).iter_nodes()]]
                     for c in self.pubsub._channels.keys()]
-        return {"ch": channels, "q": [list(x) for x in self.client._buffer._deque.to_list()], "db": self._data.size()}
+        return {"ch": channels, "q": [[c.name, [list(x) for x in c._buffer._deque.to_list()]] for c in self.clients], "db": self._data.size()}
 
     def trace(self, op, cap, src, key=None, **extra):
         self._last_key = key if key is not None else self._last_key
@@ -420,7 +427,7 @@ def explain(db, tokens, out):
             return "메시지를 받은 구독자 수 0을 출력합니다.", "commands._cmd_publish", \
                 "구독자가 없어도 에러는 아닙니다. 받은 사람이 없다는 결과만 알려 줍니다.", [cmdbox]
         return "받은 구독자 수와 메시지를 출력합니다.", "commands._cmd_publish", \
-            "첫 줄은 받은 구독자 수입니다. 이 세션도 구독 중이므로 큐에서 꺼낸 메시지가 이어서 나옵니다.", [cmdbox, ("q", "꺼내서 비움")]
+            "첫 줄은 받은 구독자 수입니다. user_a도 구독 중이므로 큐에서 꺼낸 메시지가 이어서 나옵니다.", [cmdbox, ("q0", "꺼내서 비움")]
     if cmd in ("SUBSCRIBE", "UNSUBSCRIBE"):
         return "처리한 채널과 구독 중인 채널 수를 출력합니다.", "commands._pubsub_reply", \
             "채널마다 세 줄씩 나옵니다. 순서대로 동작 이름, 채널 이름, 현재 구독 중인 채널 수입니다.", [cmdbox, ("ch", "현재 구독 목록")]
@@ -760,9 +767,51 @@ def bonus_pubsub(rec):
         run_command(rec, db, line)
 
 
+def bonus_pubsub_many(rec):
+    """bonus_demo.demo_pubsub_many와 같은 순서로 허브를 직접 부른다."""
+    rec.chapter("b5b", "보너스 5 보충", "구독자가 두 명일 때", "같은 채널을 구독한 user_a와 user_b에게 메시지가 각각 전달되는 과정을 봅니다.", "pubsub")
+    db = TracedRedis(rec)
+    user_a, user_b = db.client, TracedSubscriber(db, "user_b")
+    db.clients.append(user_b)
+    hub = db.pubsub
+
+    def finish(result, cap, src, why, at):
+        rec.output("{}".format(result))
+        db.trace("out", cap, src, why=why, at=at, show=True)
+
+    def subscribe(user, channel):
+        rec.command("subscribe({}, '{}')".format(user.name, channel), prompt=False)
+        count = hub.subscribe(user, channel)
+        finish(count, "{}가 구독 중인 채널 수 {} 돌려줍니다.".format(user.name, josa(count, "을", "를")), "PubSub.subscribe",
+               "구독자마다 자기가 구독한 채널을 따로 기억합니다.", [("cmd", "결과"), ("ch", "현재 구독 목록")])
+
+    def publish(channel, message, why):
+        rec.command("publish('{}', '{}')".format(channel, message), ["PUBLISH", channel, message], prompt=False)
+        count = hub.publish(channel, message)
+        finish(count, "메시지를 받은 구독자 수 {} 돌려줍니다.".format(josa(count, "을", "를")), "PubSub.publish", why, [("cmd", "결과")])
+
+    def drain(user, why):
+        rec.command("{}.drain()".format(user.name), prompt=False)
+        messages = user.drain()
+        finish(messages, "{}가 큐에 쌓인 메시지를 모두 꺼내 읽습니다.".format(user.name), "Subscriber.drain", why,
+               [("q{}".format(db.clients.index(user)), "꺼내서 비움"), ("cmd", "결과")])
+
+    subscribe(user_a, "news")
+    subscribe(user_b, "news")
+    subscribe(user_b, "sports")
+    publish("news", "breaking news", "한 번 발행했지만 구독자가 두 명이라 각자의 큐에 하나씩 들어갔습니다.")
+    publish("sports", "goal", "sports는 user_b만 구독하므로 user_a의 큐는 그대로입니다.")
+    drain(user_a, "user_a가 읽어도 user_b의 큐에 있는 메시지는 줄지 않습니다. 큐가 서로 나뉘어 있기 때문입니다.")
+    drain(user_b, "두 채널의 메시지가 도착한 순서대로 나옵니다. 먼저 온 news가 앞, 나중에 온 sports가 뒤입니다.")
+    rec.command("unsubscribe(user_a, 'news')", prompt=False)
+    finish(hub.unsubscribe(user_a, "news"), "user_a가 구독 중인 채널 수 0을 돌려줍니다.", "PubSub.unsubscribe",
+           "news 채널에는 user_b가 남아 있으므로 채널은 사라지지 않습니다.", [("cmd", "결과"), ("ch", "user_b만 남음")])
+    publish("news", "update", "user_a는 구독을 그만뒀으므로 user_b만 받았습니다.")
+
+
 def trace_bonus():
     rec = Recorder()
-    for part in (bonus_array, bonus_deque, bonus_tree, bonus_bst, bonus_pubsub):
+    for part in (bonus_array, bonus_deque, bonus_tree, bonus_bst, bonus_pubsub, bonus_pubsub_many):
         part(rec)
     return rec.chapters
 

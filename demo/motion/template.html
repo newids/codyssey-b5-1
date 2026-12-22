@@ -119,7 +119,7 @@ main{--tone:var(--blue)}main.red{--tone:var(--red)}main.time{--tone:var(--time)}
 .row{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;align-items:center;margin-top:8px}
 .row .key{padding:9px 13px}
 .ps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
-.ps .key{display:flex;margin-top:12px}
+.ps .key{display:flex;margin-top:12px}.qs{display:grid;gap:16px}
 /* 장 제목 */
 #intro{position:absolute;inset:0;z-index:5;background:var(--bar);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:40px clamp(20px,6vw,80px);opacity:0;visibility:hidden}
 #intro.show{opacity:1;visibility:visible}
@@ -241,7 +241,7 @@ function pubsub(s,st,m){
   const t=m.tokens||[],pub=t[0]==='PUBLISH';
   return `<div class="ps"><div class="pane" data-at="pub"><h3>발행</h3>${pub?`<div class="key ${st.op==='drop'?'red':''}" data-k="msg">${esc(t[1])}<span>${esc(t[2])}</span></div>${st.op==='drop'?'<p class="none">받을 구독자 없음</p>':''}`:'<p class="none">발행 중인 메시지 없음</p>'}</div>
   <div class="pane" data-at="ch"><h3>채널별 구독자 목록</h3>${s.ch.map(([c,u])=>`<div class="key ${c===st.k?'on':''}" data-k="c:${esc(c)}" data-from="cmd">${esc(c)}<span>${u.map(esc).join(', ')}</span></div>`).join('')||'<p class="none">구독 중인 채널 없음</p>'}</div>
-  <div class="pane" data-at="q"><h3>구독자 cli의 메시지 큐</h3>${s.q.map(([c,v])=>`<div class="key on" data-k="x:${esc(c)}${esc(v)}" data-from="msg">${esc(c)}<span>${esc(v)}</span></div>`).join('')||'<p class="none">비어 있음</p>'}</div></div><div class="pane"><div class="big"><span>구독 채널<b>${s.ch.length}</b></span><span>대기 메시지<b>${s.q.length}</b></span><span>DBSIZE<b>${s.db}</b></span></div><p class="note" style="margin-top:6px">채널과 메시지는 키 공간과 분리되어 있어 DBSIZE가 변하지 않습니다.</p></div>`}
+  <div class="qs">${s.q.map(([u,q],j)=>`<div class="pane" data-at="q${j}"><h3>${esc(u)}의 메시지 큐</h3>${q.map(([c,v])=>`<div class="key ${st.at[0][0]==='q'+j&&c===st.k?'on':''}" data-k="x:${j}${esc(c)}${esc(v)}" data-from="msg">${esc(c)}<span>${esc(v)}</span></div>`).join('')||'<p class="none">비어 있음</p>'}</div>`).join('')}</div></div><div class="pane"><div class="big"><span>채널<b>${s.ch.length}</b></span><span>대기 메시지<b>${s.q.reduce((a,[,q])=>a+q.length,0)}</b></span><span>DBSIZE<b>${s.db}</b></span></div><p class="note" style="margin-top:6px">채널과 메시지는 키 공간과 분리되어 있어 DBSIZE가 변하지 않습니다.</p></div>`}
 const SCENES={store,array,deque,tree,bst,pubsub};
 
 /* ---- 이전 위치에서 새 위치로 움직이기(FLIP) ---- */

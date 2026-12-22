@@ -46,7 +46,7 @@ class MotionTest(unittest.TestCase):
             bonus_demo.main()
         printed = captured.getvalue()
         for chapter, command in self.commands(2):
-            if chapter["id"] in ("b1", "b2", "b5") or "순회" in command["line"] or "delete" in command["line"]:
+            if chapter["id"] in ("b1", "b2", "b5", "b5b") or "순회" in command["line"] or "delete" in command["line"]:
                 self.assertIn(command["out"], printed, command["line"])
 
     def test_state_is_consistent_after_each_command(self):
@@ -62,7 +62,7 @@ class MotionTest(unittest.TestCase):
     def test_every_step_has_explanation_and_focus(self):
         """모든 단계에 쉬운 설명과 주목할 곳이 있고, 그 영역이 화면에 있다."""
         areas = {"store": "cmd mem hash lru heap", "array": "cmd arr", "deque": "cmd dq0 dq1 dq2",
-                 "tree": "cmd tree row", "bst": "cmd tree row", "pubsub": "cmd pub ch q"}
+                 "tree": "cmd tree row", "bst": "cmd tree row", "pubsub": "cmd pub ch q0 q1"}
         for program in (0, 1, 2):
             for chapter, command in self.commands(program):
                 for step in command["steps"]:
