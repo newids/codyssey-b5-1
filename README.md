@@ -50,7 +50,7 @@ mini-redis> quit
 python3 -m unittest discover -s tests -v
 ```
 
-테스트는 153개이고, 단위(자료구조), 통합(엔진·명령), E2E(`main.py`를 실제 프로세스로 실행)로 나뉩니다.
+테스트는 154개이고, 단위(자료구조), 통합(엔진·명령), E2E(`main.py`를 실제 프로세스로 실행)로 나뉩니다.
 TTL은 가짜 시계(`tests/fake_clock.py`)를 주입해 실제로 기다리지 않고 검증합니다.
 
 커버리지 확인(선택, `coverage` 필요):
@@ -63,7 +63,7 @@ python3 -m coverage report -m      # 현재 99% (보너스 포함)
 ## 시연
 
 ```bash
-python3 demo/run_demo.py            # 평가 항목 1-1 ~ 1-5를 순서대로 자동 재생 (TTL 3초 실제 대기)
+python3 demo/run_demo.py            # 평가 항목 1-1 ~ 1-5와 2-4(버킷 확장)를 자동 재생 (TTL 3초 실제 대기)
 python3 demo/run_demo.py --step     # Enter를 누를 때마다 한 명령씩 진행
 python3 main.py < demo/scenario_mission.txt   # 미션 예시를 그대로 재현 (입력 명령도 함께 출력)
 python3 demo/bonus_demo.py          # 보너스 1~5 시연
@@ -107,7 +107,7 @@ mini_redis/
 ├── parser.py               # 입력 토큰화(큰따옴표 지원)
 ├── commands.py             # 명령 분기, 인자 검사, Redis 스타일 출력, 에러 표준
 └── repl.py                 # mini-redis> 프롬프트 루프
-tests/                      # unittest 153개
+tests/                      # unittest 154개
 demo/                       # 시연 재생기와 시나리오
 └── motion/                 # 시연 모션 그래픽 (index.html, 생성기, 템플릿)
 docs/                       # 가이드, 학습 자료, 평가 대비 답변서
