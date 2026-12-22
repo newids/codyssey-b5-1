@@ -110,9 +110,19 @@ mini_redis/
 tests/                      # unittest 154개
 demo/                       # 시연 재생기와 시나리오
 └── motion/                 # 시연 모션 그래픽 (index.html, 생성기, 템플릿)
-docs/                       # 가이드, 학습 자료, 평가 대비 답변서
+docs/                       # 가이드, 학습 자료, 평가 대비 답변서, 실제 사용 예
 STACK_QUEUE_DEQUE.md        # [보너스 2] 스택/큐/덱 조사 문서
 ```
+
+## 문서
+
+| 문서 | 내용 |
+| --- | --- |
+| [`01_GUIDE.md`](docs/01_GUIDE.md) | 구현 순서와 단계별 안내 |
+| [`02_LEARNING.md`](docs/02_LEARNING.md) | 자료구조와 LRU, TTL 개념 설명 |
+| [`03_EVALUATION.md`](docs/03_EVALUATION.md) | 평가 예상 질문과 짧은 답변 |
+| [`04_EVALUATION_ANSWERS.md`](docs/04_EVALUATION_ANSWERS.md) | 공식 평가문항별 답변과 보여줄 코드 |
+| [`05_REAL_WORLD.md`](docs/05_REAL_WORLD.md) | 해시맵, LRU, TTL, 힙, Pub/Sub 등이 Java, Python, MySQL, Redis 같은 실제 환경에서 쓰이는 예와 이 미션과의 차이 |
 
 ## 설계 요약
 
