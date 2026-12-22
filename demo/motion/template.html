@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mini Redis 시연 재생기</title>
-<meta name="claude:search" content="Mini Redis 시연 명령을 한 단계씩 재생하는 모션 그래픽. 왼쪽 터미널의 명령에 따라 메모리 막대, 해시맵 버킷, LRU 리스트, TTL 힙이 움직이며 바뀌고, 보너스에서는 동적 배열, 덱, 트리, Pub/Sub을 보여 준다. 재생, 일시 정지, 단계 이동, 속도 조절을 할 수 있다. Animated data structure visualizer, Redis demo player.">
+<meta name="claude:search" content="Mini Redis 시연 명령을 한 단계씩 재생하는 모션 그래픽. 왼쪽 터미널의 명령에 따라 메모리 막대, 해시맵 버킷, LRU 리스트, TTL 힙이 움직이며 바뀌고, 보너스에서는 동적 배열, 덱, 트리, Pub/Sub을 보여 준다. 단계마다 볼 곳을 테두리와 이름표로 표시하고 쉬운 설명을 붙였다. 재생, 일시 정지, 단계 이동, 속도 조절을 할 수 있다. Animated data structure visualizer, Redis demo player.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
@@ -28,10 +28,9 @@ header :focus-visible{outline-color:#fff}
 #progs{display:flex;flex-wrap:wrap;gap:6px}
 #progs button{padding:0 14px;border:1px solid #ffffff70;font-weight:500}
 #progs button[aria-pressed=true]{background:#fff;color:#0d2796;font-weight:700}
-main{display:grid;grid-template-columns:minmax(0,33fr) minmax(0,67fr)}
+main{position:relative;display:grid;grid-template-columns:minmax(0,33fr) minmax(0,67fr)}
 /* 왼쪽: 터미널 */
 #left{background:var(--zone);padding:18px 24px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
-#run{font:500 14px/1.4 var(--mono);color:var(--mute)}
 #logbox{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;-webkit-mask:linear-gradient(#0000,#000 28px);mask:linear-gradient(#0000,#000 28px)}
 #log{font:14px/1.5 var(--mono);color:var(--mute)}
 #log div{white-space:pre-wrap;margin-top:6px}
@@ -47,11 +46,21 @@ main{display:grid;grid-template-columns:minmax(0,33fr) minmax(0,67fr)}
 .short #out{height:4.5em}
 /* 오른쪽: 무대 */
 #right{padding:18px 24px;display:flex;flex-direction:column;gap:14px;position:relative}
-#cap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start;min-height:92px}
-#op{font-weight:700;font-size:16px;line-height:1;padding:9px 12px;border-radius:8px;background:var(--blueT);white-space:nowrap}
-#op.red{background:var(--redT);color:var(--red)}#op.time{background:var(--timeT);color:var(--time)}
-#text{font-size:21px;font-weight:600;line-height:1.4}
-#src{grid-column:2;font:14px/1.4 var(--mono);color:var(--mute)}
+#cap{display:grid;gap:5px;align-content:start;min-height:142px}
+#flow{list-style:none;margin:0 0 4px;padding:0;display:flex;gap:4px;min-height:28px}
+#flow li{font-size:14px;line-height:1;padding:7px 9px;border-radius:7px;color:var(--mute);background:var(--zone);white-space:nowrap}
+#flow li.done{background:var(--blueT);color:var(--ink)}
+#flow li.now{background:var(--tone);color:var(--bg);font-weight:700}
+#text{font-size:23px;font-weight:700;line-height:1.3}
+#why{font-size:17px;line-height:1.5}
+#why code{font:14px/1.4 var(--mono);color:var(--mute);margin-left:6px;white-space:nowrap}
+/* 주목 표시: 볼 영역을 테두리로 감싸고 이름표를 붙인다 */
+main{--tone:var(--blue)}main.red{--tone:var(--red)}main.time{--tone:var(--time)}
+.spot{position:absolute;z-index:4;pointer-events:none;border:3px solid var(--tone);border-radius:14px;opacity:0;transition:left var(--glide),top var(--glide),width var(--glide),height var(--glide),opacity .2s,border-color .2s;--glide:.42s cubic-bezier(.3,.8,.25,1)}
+.spot.on{opacity:1}
+.spot b{position:absolute;left:50%;top:-15px;transform:translateX(-50%);background:var(--tone);color:var(--bg);font-size:15px;line-height:1;font-weight:700;padding:6px 11px;border-radius:14px;white-space:nowrap;transition:background .2s}
+.dim{opacity:.36}
+.diff{font:700 17px/1 var(--mono);color:var(--bg);background:var(--tone);border-radius:12px;padding:4px 9px;margin-left:8px;display:inline-block;vertical-align:4px}
 #stage{flex:1;position:relative;display:grid;gap:12px;align-content:stretch}
 #stage.store{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 .pane{background:var(--zone);border-radius:12px;padding:14px 16px}
@@ -98,7 +107,7 @@ main{display:grid;grid-template-columns:minmax(0,33fr) minmax(0,67fr)}
 .tube,.got{display:flex;gap:8px;align-items:center;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--cell)}
 .got{border-style:dashed;background:none}
 .ball{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:var(--blueT);font:600 20px/1 var(--mono)}
-.tree{position:relative;flex:1;min-height:270px}
+.tree{position:relative;flex:1;min-height:230px}
 .tree svg{position:absolute;inset:0;width:100%;height:100%}
 .tree line{stroke:var(--line);stroke-width:2;vector-effect:non-scaling-stroke}
 .tree line.on{stroke:var(--blue)}
@@ -116,7 +125,7 @@ main{display:grid;grid-template-columns:minmax(0,33fr) minmax(0,67fr)}
 #intro h2{font-size:clamp(32px,4.6vw,52px);line-height:1.1;font-weight:700}
 #intro p{font-size:20px;max-width:34em}
 /* 조작부 */
-footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;display:grid;gap:6px;z-index:6}
+footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;display:grid;gap:6px;z-index:8}
 #time{display:flex;gap:4px}
 #time button{flex:1 1 0;font-size:14px;font-weight:500;padding:8px 2px 0;line-height:1.3;color:var(--mute);white-space:nowrap}
 #time button[aria-current=true]{color:var(--ink);font-weight:700}
@@ -127,23 +136,24 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;displ
 #ctl #play{background:var(--blue);color:var(--bg);border-color:var(--blue);min-width:108px;font-weight:700}
 #ctl button[aria-pressed=true]{background:var(--blueT);border-color:var(--blue)}
 #count{margin-left:auto;font-size:14px;color:var(--mute)}
+.ghost,.ghost *{flex-wrap:nowrap!important;white-space:nowrap}
 .ghost{position:fixed!important;margin:0!important;z-index:20;pointer-events:none}
 @media(min-width:1000px) and (max-height:860px){
- #right{padding-block:12px;gap:8px}#cap{min-height:82px}#text{font-size:19px}#stage,.col{gap:8px}.pane{padding:10px 14px}
+ #right{padding-block:10px;gap:12px}#left{padding-block:12px}#cap{min-height:117px;gap:2px}#text{font-size:20px}#why{font-size:16px;line-height:1.4}#stage,.col{gap:12px}.pane{padding:10px 14px}
  .mem{margin-top:8px;height:36px}.seg{height:36px;line-height:34px}.lim i{bottom:11px}
- .bk{margin-top:4px}.slot{min-height:28px}.slot .key{padding:3px 10px;font-size:14px}.lru{margin-top:8px}.dq{padding:12px 18px}
+ .bk{margin-top:2px}.slot{min-height:25px}.slot .key{padding:2px 10px;font-size:14px;line-height:1.35}.bks h3{margin-bottom:3px}.big b{font-size:24px}.lru{margin-top:8px}.dq{padding:12px 18px}
 }
 @media(min-width:1000px) and (min-height:680px){#app{height:100%}main{min-height:0}#left,#right{min-height:0}}
 @media(max-width:999px){
  main{grid-template-columns:minmax(0,1fr)}header,#left,#right,footer{padding-left:16px;padding-right:16px}
  #logbox{display:none}#out,.short #out{height:4.5em}#cmd .line{font-size:18px}#left{padding-block:12px}
- #text{font-size:18px}#cap{min-height:112px}#stage{min-height:420px}
+ #text{font-size:19px}#why{font-size:16px}#cap{min-height:140px;position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -16px;padding:10px 16px 12px}#right{padding-top:0;gap:18px}#stage{min-height:420px}
  footer{border-radius:12px 12px 0 0;box-shadow:0 0 14px #0003}
 }
 @media(max-width:620px){
- #stage.store,.ps{grid-template-columns:minmax(0,1fr)}#cap{grid-template-columns:minmax(0,1fr);justify-items:start;min-height:176px;align-content:start}#src{grid-column:1}
+ #stage.store,.ps{grid-template-columns:minmax(0,1fr)}#cap{min-height:206px}#flow{align-items:center}#flow li:not(.now){font-size:0;padding:0;width:9px;height:9px;border-radius:5px;background:var(--line)}#flow li.done{background:var(--blue)}
  .bks{display:grid;grid-template-columns:1fr;gap:0}.slot{min-height:36px}.bk:has(.slot:empty:not(.look)){display:none}
- #out,.short #out{height:3em}#intro{justify-content:flex-start;padding-top:56px}footer{padding-block:4px 8px;gap:4px}#time button{min-height:28px}
+ #out,.short #out{height:3em}#text{font-size:18px}#intro{justify-content:flex-start;padding-top:56px}footer{padding-block:4px 8px;gap:4px}#time button{min-height:28px}
  .dq{grid-template-columns:minmax(0,1fr);gap:8px}.tube,.got{min-height:56px}.ball{width:38px;height:38px}
  .nd{min-width:40px;height:40px;padding:0 7px;font-size:14px}
  #time button{font-size:0;padding-top:16px}#time i{margin:0}#ctl button{padding:0 11px;font-size:14px}#ctl #play{min-width:84px}#ctl .xs{display:none}
@@ -156,15 +166,15 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;displ
 <header><h1>Mini Redis 시연 재생기</h1><nav id="progs" aria-label="시연 선택"></nav></header>
 <main>
  <section id="left" aria-label="터미널">
-  <p id="run"></p>
   <div id="logbox"><div id="log"></div></div>
   <div id="cmd"><div class="line"></div><div id="toks"></div><div id="out"></div></div>
  </section>
  <section id="right" aria-label="저장소 상태">
-  <div id="cap"><span id="op"></span><p id="text"></p><p id="src"></p></div>
+  <div id="cap"><ol id="flow" aria-label="이 명령의 처리 단계"></ol><p id="text"></p><p id="why"></p></div>
   <div id="stage"></div>
   <div id="intro"><span></span><h2></h2><p></p></div>
  </section>
+ <div class="spot" aria-hidden="true"><b></b></div><div class="spot" aria-hidden="true"><b></b></div>
 </main>
 <footer>
  <div id="time" role="group" aria-label="장 선택"></div>
@@ -172,7 +182,7 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;displ
   <button id="play">재생</button>
   <button id="prev">이전 단계</button><button id="next">다음 단계</button>
   <button id="prevc" class="xs">이전 명령</button><button id="nextc">다음 명령</button>
-  <button id="step" aria-pressed="false" title="run_demo.py --step처럼 명령이 끝날 때마다 멈춥니다">명령마다 멈춤</button>
+  <button id="step" aria-pressed="false" title="명령이 끝날 때마다 멈춥니다">명령마다 멈춤</button>
   <button id="speed" aria-label="재생 속도">속도 1배</button>
   <button id="fs" class="xs">전체 화면</button>
   <span id="count"></span>
@@ -184,15 +194,18 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;displ
 const DATA=/*DATA*/[];
 const $=s=>document.querySelector(s),esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
-const OPS={input:['입력'],find:['탐색'],lru:['순서 변경'],put:['추가'],mem:['메모리'],over:['한도 확인','red'],remove:['제거','red'],evict:['제거 완료','red'],ttl:['TTL','time'],wait:['대기','time'],out:['출력'],error:['에러','red'],sub:['Pub/Sub'],drop:['전달 없음','red']};
-const NAME={b1:{over:'가득 참',mem:'확장'},b2:{remove:'꺼내기'},b3:{find:'방문',lru:'자리 바꿈'},b4:{over:'후속자 찾기'}};
+const OPS={input:['입력'],find:['버킷 확인'],link:['LRU 추가'],lru:['LRU 순서'],put:['저장'],mem:['메모리'],over:['한도 초과','red'],remove:['삭제','red'],evict:['한도 맞춤'],ttl:['TTL','time'],wait:['대기','time'],out:['출력'],error:['에러','red'],sub:['Pub/Sub'],drop:['전달 없음','red']};
+const NAME={b1:{over:'가득 참',mem:'2배 확장',put:'값 쓰기',remove:'삭제'},b2:{put:'넣기',remove:'꺼내기'},b3:{put:'끝에 추가',find:'방문',lru:'자리 교환'},b4:{put:'삽입',find:'비교',over:'대신할 키',remove:'연결'}};
+const label=f=>NAME[f.c.id]?.[f.st.op]||OPS[f.st.op][0],tone=f=>f.c.id==='b2'||f.c.id==='b4'?'':OPS[f.st.op][1]||'';
 const SPEEDS=[1,1.5,2,3,.5];
 /* 기록을 화면 단위(frame)로 펼친다. 장의 첫 frame은 제목 화면이다. */
 DATA.forEach(p=>{p.frames=[];p.chapters.forEach((c,ci)=>{
   c.at=p.frames.length;const first=c.cmds[0];
   p.frames.push({c,ci,m:first,mi:0,st:first.steps[0],intro:true});
   c.cmds.forEach((m,mi)=>m.steps.forEach((st,si)=>p.frames.push({c,ci,m,mi,st,first:!si,last:si===m.steps.length-1})));
-  c.n=p.frames.length-c.at})});
+  c.n=p.frames.length-c.at});
+  /* 같은 설명이 다시 나오면 읽을 시간이 덜 필요하다 */
+  const seen={};p.frames.forEach(f=>{const k=f.c.id.slice(0,2)+f.st.op+f.st.src;f.again=!f.intro&&seen[k];if(!f.intro)seen[k]=true})});
 let P=DATA[0],i=0,playing=false,timer=0,pace=0,stepMode=false;
 
 /* ---- 무대 그리기 ---- */
@@ -205,93 +218,117 @@ function store(s,st){
   const seg=s.mem.map(([k,n])=>{const h=`<div class="${cls('seg')}" data-k="m:${esc(k)}" data-w="${n/total*100}" style="left:${x/total*100}%;width:${n/total*100}%;${k===st.k&&RED.includes(st.op)?'background:var(--redT);color:var(--red)':''}">${esc(k)} ${n}</div>`;x+=n;return h}).join('');
   const ttl=e=>e==null?'':`<span class="ttl">${e-s.t>0?secs(e-s.t)+' 남음':'만료 시각 지남'}</span>`;
   const scan=st.show&&st.src==='HashMap.keys';
-  return `<div class="pane wide"><div class="big"><span>used_memory<b class="${s.max&&s.used>s.max?'hot':''}" data-num="u">${s.used}</b></span><span>maxmemory<b>${s.max||'무제한'}</b></span><span id="ev">evicted_keys<b>${s.ev}</b></span><span>경과<b>${secs(s.t)}</b></span></div>
+  return `<div class="pane wide" data-at="mem"><div class="big"><span>used_memory<b class="${s.max&&s.used>s.max?'hot':''}" id="used">${s.used}</b>${st.diff?`<i class="diff" style="font-style:normal">${st.diff>0?'+':''}${st.diff}</i>`:''}</span><span>maxmemory<b>${s.max||'무제한'}</b></span><span id="ev">evicted_keys<b>${s.ev}</b></span><span>경과<b>${secs(s.t)}</b></span></div>
   <div class="mem">${seg}${s.max?`<div class="lim" style="left:${s.max/total*100}%">${s.used>s.max?'':'<i>한도</i>'}</div>`:''}</div></div>
-  <div class="pane bks"><h3>해시맵 <small>버킷 8개, 키 ${s.b.flat().length}개</small></h3>${s.b.map((b,n)=>`<div class="bk"><i>${n}</i><div class="${cls('slot',(st.bucket===n||scan&&b.length)&&'look')}">${b.map(([k,v,e])=>`<div class="${cls('key',hot(k))}" data-k="d:${esc(k)}" data-from="cmd">${esc(k)}<span>"${esc(v)}"</span>${ttl(e)}</div>`).join('')}</div></div>`).join('')}</div>
-  <div class="col"><div class="pane"><h3>LRU 리스트</h3><div class="lru">${s.lru.map((k,n)=>(n?'<em>⇄</em>':'')+`<div class="${cls('key',hot(k))}" data-k="l:${esc(k)}" data-from="cmd">${esc(k)}</div>`).join('')||'<span class="note">노드 없음</span>'}</div><div class="ends"><span>맨 앞: 가장 최근</span><span>맨 뒤: 먼저 제거</span></div></div>
-  <div class="pane"><h3>TTL 최소 힙 <small>루트가 가장 빨리 만료</small></h3>${s.heap.map(([e,k,live,tot],n)=>{const r=Math.max(0,e-s.t);return`<div class="${cls('rec',live?st.op==='ttl'||st.op==='wait'?'on':'':'old')}" data-k="h:${esc(k)}:${e}" data-from="d:${esc(k)}"><p><span>[${n}] ${esc(k)}</span><span>${live?r>0?secs(r)+' 남음':'만료 시각 지남':'낡은 기록'}</span></p><p class="note">만료 시각 ${secs(e)}</p>${live?`<div class="left"><i data-bar="h:${esc(k)}" data-w="${r/tot*100}" style="width:${r/tot*100}%"></i></div>`:''}</div>`}).join('')||'<p class="none">만료 시각이 설정된 키가 없습니다.</p>'}</div></div>`}
+  <div class="pane bks" data-at="hash"><h3>해시맵 <small>버킷 8개, 키 ${s.b.flat().length}개</small></h3>${s.b.map((b,n)=>`<div class="bk"><i>${n}</i><div class="${cls('slot',(st.bucket===n||scan&&b.length)&&'look')}">${b.map(([k,v,e])=>`<div class="${cls('key',hot(k))}" data-k="d:${esc(k)}" data-from="cmd">${esc(k)}<span>"${esc(v)}"</span>${ttl(e)}</div>`).join('')}</div></div>`).join('')}</div>
+  <div class="col"><div class="pane" data-at="lru"><h3>LRU 리스트</h3><div class="lru">${s.lru.map((k,n)=>(n?'<em>⇄</em>':'')+`<div class="${cls('key',hot(k))}" data-k="l:${esc(k)}" data-from="cmd">${esc(k)}</div>`).join('')||'<span class="note">노드 없음</span>'}</div><div class="ends"><span>맨 앞: 가장 최근</span><span>맨 뒤: 먼저 제거</span></div></div>
+  <div class="pane" data-at="heap"><h3>TTL 최소 힙 <small>루트가 가장 빨리 만료</small></h3>${s.heap.map(([e,k,live,tot],n)=>{const r=Math.max(0,e-s.t);return`<div class="${cls('rec',live?st.op==='ttl'||st.op==='wait'?'on':'':'old')}" data-k="h:${esc(k)}:${e}" data-from="d:${esc(k)}"><p><span>[${n}] ${esc(k)}</span><span>${live?r>0?secs(r)+' 남음':'만료 시각 지남':'낡은 기록'}</span></p><p class="note">만료 시각 ${secs(e)}</p>${live?`<div class="left"><i data-bar="h:${esc(k)}" data-w="${r/tot*100}" style="width:${r/tot*100}%"></i></div>`:''}</div>`}).join('')||'<p class="none">만료 시각이 설정된 키가 없습니다.</p>'}</div></div>`}
 function array(s,st){
-  return `<div class="pane full"><div class="big"><span>length<b>${s.items.length}</b></span><span>capacity<b class="${st.op==='over'?'hot':''}">${s.cap}</b></span><span>누적 복사<b>${s.copied}</b></span></div><div class="cells">${Array.from({length:s.cap},(_,n)=>`<div>${n<s.items.length?`<div class="${cls('val',s.items[n]===st.k&&'on')}" data-k="a:${s.items[n]}" data-from="cmd">${s.items[n]}</div>`:''}<small>${n}</small></div>`).join('')}</div></div>`}
+  return `<div class="pane full" data-at="arr"><div class="big"><span>length<b>${s.items.length}</b></span><span>capacity<b class="${st.op==='over'?'hot':''}">${s.cap}</b></span><span>누적 복사<b>${s.copied}</b></span></div><div class="cells">${Array.from({length:s.cap},(_,n)=>`<div>${n<s.items.length?`<div class="${cls('val',s.items[n]===st.k&&'on')}" data-k="a:${s.items[n]}" data-from="cmd">${s.items[n]}</div>`:''}<small>${n}</small></div>`).join('')}</div></div>`}
 function deque(s){
-  return s.rows.map(([n,a,o])=>`<div class="pane dq"><h3>${n}</h3><div><div class="tube">${a.map(v=>`<div class="ball" data-k="q:${n}:${v}" data-from="cmd">${v}</div>`).join('')}</div><div class="ends"><span>앞</span><span>뒤</span></div></div><div><div class="got">${o.map(v=>`<div class="ball" data-k="q:${n}:${v}">${v}</div>`).join('')}</div><div class="ends"><span>꺼낸 순서</span></div></div></div>`).join('')}
+  return s.rows.map(([n,a,o],j)=>`<div class="pane dq" data-at="dq${j}"><h3>${n}</h3><div><div class="tube">${a.map(v=>`<div class="ball" data-k="q:${n}:${v}" data-from="cmd">${v}</div>`).join('')}</div><div class="ends"><span>앞</span><span>뒤</span></div></div><div><div class="got">${o.map(v=>`<div class="ball" data-k="q:${n}:${v}">${v}</div>`).join('')}</div><div class="ends"><span>꺼낸 순서</span></div></div></div>`).join('')}
 function nodes(list,edges){
   return `<div class="tree"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${edges.map(([a,b,on])=>`<line class="${on?'on':''}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`).join('')}</svg>${list.map(n=>`<div class="${cls('nd',n.c)}" data-k="t:${esc(n.v)}" data-from="cmd" style="left:${n.x}%;top:${n.y}%">${esc(n.v)}</div>`).join('')}</div>`}
 function tree(s,st){
   const seen=s.visit||[],list=s.heap.map((v,n)=>{const d=Math.floor(Math.log2(n+1)),w=2**d;return{v,x:(n+1-w+.5)/w*100,y:[14,50,86][d],c:v===st.k?'on':seen.includes(v)?'seen':''}});
-  return `<div class="pane full" style="display:flex">${nodes(list,list.slice(1).map((n,j)=>[list[j>>1],n]))}</div><div class="pane"><h3>${s.visit?'방문 순서':'힙 내부 배열'} <small>${s.visit?'':'부모 i의 자식은 2i+1, 2i+2'}</small></h3><div class="row">${(s.visit||s.heap).map((v,n)=>`<div class="${cls('key',v===st.k&&'on')}" data-k="${s.visit?'v':'r'}:${v}" ${s.visit?`data-from="t:${v}"`:'data-from="cmd"'}>${s.visit?'':`<span>${n}</span>`}${v}</div>`).join('')}</div></div>`}
+  return `<div class="pane full" data-at="tree">${nodes(list,list.slice(1).map((n,j)=>[list[j>>1],n]))}</div><div class="pane" data-at="row"><h3>${s.visit?'방문 순서':'힙 내부 배열'} <small>${s.visit?'':'부모 i의 자식은 2i+1, 2i+2'}</small></h3><div class="row">${(s.visit||s.heap).map((v,n)=>`<div class="${cls('key',v===st.k&&'on')}" data-k="${s.visit?'v':'r'}:${v}" ${s.visit?`data-from="t:${v}"`:'data-from="cmd"'}>${s.visit?'':`<span>${n}</span>`}${v}</div>`).join('')}</div></div>`}
 function bst(s,st){
   const list=s.n.map(([v,p,d],n)=>({v,p,x:(n+.5)/s.n.length*100,y:[14,50,86][d],c:v===s.del?'red':v===st.k||st.src.endsWith('.min')&&s.path.includes(v)?'on':s.path.includes(v)?'seen':''})),by=v=>list.find(n=>n.v===v);
-  return `<div class="pane full" style="display:flex">${nodes(list,list.filter(n=>n.p).map(n=>[by(n.p),n,s.path.includes(n.v)&&s.path.includes(n.p)]))}</div><div class="pane"><h3>중위 순회 <small>항상 오름차순</small></h3><div class="row">${s.n.map(([v])=>`<div class="key" data-k="r:${v}" data-from="t:${v}">${v}</div>`).join('')}</div></div>`}
+  return `<div class="pane full" data-at="tree">${nodes(list,list.filter(n=>n.p).map(n=>[by(n.p),n,s.path.includes(n.v)&&s.path.includes(n.p)]))}</div><div class="pane" data-at="row"><h3>중위 순회 <small>항상 오름차순</small></h3><div class="row">${s.n.map(([v])=>`<div class="key" data-k="r:${v}" data-from="t:${v}">${v}</div>`).join('')}</div></div>`}
 function pubsub(s,st,m){
   const t=m.tokens||[],pub=t[0]==='PUBLISH';
-  return `<div class="ps"><div class="pane"><h3>발행</h3>${pub?`<div class="key ${st.op==='drop'?'red':''}" data-k="msg">${esc(t[1])}<span>${esc(t[2])}</span></div>${st.op==='drop'?'<p class="none">받을 구독자 없음</p>':''}`:'<p class="none">발행 중인 메시지 없음</p>'}</div>
-  <div class="pane"><h3>채널별 구독자 목록</h3>${s.ch.map(([c,u])=>`<div class="key ${c===st.k?'on':''}" data-k="c:${esc(c)}" data-from="cmd">${esc(c)}<span>${u.map(esc).join(', ')}</span></div>`).join('')||'<p class="none">구독 중인 채널 없음</p>'}</div>
-  <div class="pane"><h3>구독자 cli의 메시지 큐</h3>${s.q.map(([c,v])=>`<div class="key on" data-k="x:${esc(c)}${esc(v)}" data-from="msg">${esc(c)}<span>${esc(v)}</span></div>`).join('')||'<p class="none">비어 있음</p>'}</div></div><div class="pane"><div class="big"><span>구독 채널<b>${s.ch.length}</b></span><span>대기 메시지<b>${s.q.length}</b></span><span>DBSIZE<b>${s.db}</b></span></div><p class="note" style="margin-top:6px">채널과 메시지는 키 공간과 분리되어 있어 DBSIZE가 변하지 않습니다.</p></div>`}
+  return `<div class="ps"><div class="pane" data-at="pub"><h3>발행</h3>${pub?`<div class="key ${st.op==='drop'?'red':''}" data-k="msg">${esc(t[1])}<span>${esc(t[2])}</span></div>${st.op==='drop'?'<p class="none">받을 구독자 없음</p>':''}`:'<p class="none">발행 중인 메시지 없음</p>'}</div>
+  <div class="pane" data-at="ch"><h3>채널별 구독자 목록</h3>${s.ch.map(([c,u])=>`<div class="key ${c===st.k?'on':''}" data-k="c:${esc(c)}" data-from="cmd">${esc(c)}<span>${u.map(esc).join(', ')}</span></div>`).join('')||'<p class="none">구독 중인 채널 없음</p>'}</div>
+  <div class="pane" data-at="q"><h3>구독자 cli의 메시지 큐</h3>${s.q.map(([c,v])=>`<div class="key on" data-k="x:${esc(c)}${esc(v)}" data-from="msg">${esc(c)}<span>${esc(v)}</span></div>`).join('')||'<p class="none">비어 있음</p>'}</div></div><div class="pane"><div class="big"><span>구독 채널<b>${s.ch.length}</b></span><span>대기 메시지<b>${s.q.length}</b></span><span>DBSIZE<b>${s.db}</b></span></div><p class="note" style="margin-top:6px">채널과 메시지는 키 공간과 분리되어 있어 DBSIZE가 변하지 않습니다.</p></div>`}
 const SCENES={store,array,deque,tree,bst,pubsub};
 
 /* ---- 이전 위치에서 새 위치로 움직이기(FLIP) ---- */
 const box=e=>e.getBoundingClientRect();
+/* 직선 대신 위로 휘는 길을 따라가면 어디서 어디로 가는지 눈으로 좇기 쉽다 */
+const arc=(base,x,y,lift,op)=>[0,.25,.5,.75,1].map(q=>({transform:`${base}translate(${x*(1-q)}px,${y*(1-q)+lift*4*q*(1-q)}px)`,opacity:Math.min(1,op+q*3),zIndex:3}));
 function move(html,scene,st,animate){
-  const stage=$('#stage'),old=new Map,bars={};
+  const stage=$('#stage'),old=new Map,bars={},used=+$('#used')?.textContent,dims=new Set([...stage.querySelectorAll('.dim')].map(e=>e.dataset.at));
   stage.querySelectorAll('[data-k]').forEach(e=>old.set(e.dataset.k,{r:box(e),e}));
   stage.querySelectorAll('[data-w]').forEach(e=>bars[e.dataset.k||e.dataset.bar]=e.dataset.w);
   const cmd=box($('#cmd .line'));
   document.querySelectorAll('.ghost').forEach(g=>g.remove());
   stage.className=scene;stage.innerHTML=html;
+  const at=st.at.map(a=>a[0]),panes=[...stage.querySelectorAll('.pane')];
+  if(panes.some(e=>at.includes(e.dataset.at)))panes.forEach(e=>e.classList.toggle('dim',!at.includes(e.dataset.at)));
   const fresh=[...stage.querySelectorAll('[data-k]')].map(e=>({e,r:box(e),k:e.dataset.k}));
-  if(scene==='store')wire(st,fresh);
+  if(scene==='store'&&(st.op==='put'||st.op==='lru'))wire(st,fresh);
   if(!animate||calm.matches)return;
-  const d=560/Math.min(SPEEDS[pace],2),ease='cubic-bezier(.3,.8,.3,1)',go=(e,f)=>e.animate(f,{duration:d,easing:ease});
+  /* 시선을 먼저 옮긴다: 테두리가 볼 곳에 도착한 뒤(lead) 요소가 움직이고, 도착하면 한 번 퍼지는 고리로 끝난다 */
+  const v=Math.min(SPEEDS[pace],2),d=620/v,lead=340/v,ease='cubic-bezier(.3,.8,.25,1)',go=(e,f)=>e.animate(f,{duration:d,delay:lead,fill:'backwards',easing:ease});
+  panes.forEach(e=>{const on=e.classList.contains('dim');if(on!==dims.has(e.dataset.at))e.animate([{opacity:on?1:.36},{opacity:on?.36:1}],{duration:lead})});
+  const n=$('#used');if(n&&old.size+used>=0&&used!==st.s.used){const to=st.s.used,t0=performance.now()+lead;n.textContent=used;
+    const tick=t=>{if(!n.isConnected)return;const q=Math.max(0,Math.min(1,(t-t0)/d));n.textContent=Math.round(used+(to-used)*(1-(1-q)**3));if(q<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+  const df=stage.querySelector('.diff');if(df)df.animate([{transform:'translateY(14px)',opacity:0},{transform:'none',opacity:1}],{duration:d*.6,delay:lead,fill:'backwards',easing:ease});
+  stage.querySelectorAll('.pane:not(.dim) :is(.on,.red,.look)').forEach(e=>{const c=getComputedStyle(document.querySelector('.spot')).borderTopColor;
+    e.animate([{boxShadow:`0 0 0 0 ${c}`},{boxShadow:`0 0 0 14px transparent`}],{duration:700/v,delay:lead+d*.8,iterations:2,easing:'ease-out'})});
   const keys=new Set;
   for(const{e,r,k}of fresh){keys.add(k);
     const base=e.classList.contains('nd')?'translate(-50%,-50%) ':'',o=old.get(k);
     let from=o&&o.r;
-    if(from){const x=from.left-r.left+(base?(from.width-r.width)/2:0),y=from.top-r.top;if(Math.abs(x)+Math.abs(y)>1)go(e,[{transform:`${base}translate(${x}px,${y}px)`,zIndex:3},{transform:base||'none',zIndex:3}]);continue}
+    if(from){const x=from.left-r.left+(base?(from.width-r.width)/2:0),y=from.top-r.top;if(Math.abs(x)+Math.abs(y)>1)go(e,arc(base,x,y,Math.abs(x)>40&&e.matches('.key,.ball')?-46:0,1));continue}
     const f=e.dataset.from;from=f==='cmd'?cmd:f&&(old.get(f)?.r||fresh.find(n=>n.k===f)?.r);
-    go(e,from?[{transform:`${base}translate(${from.left-r.left}px,${from.top-r.top}px) scale(.8)`,opacity:.2,zIndex:3},{transform:base||'none',opacity:1,zIndex:3}]:[{transform:base+'scale(.6)',opacity:0},{transform:base||'none',opacity:1}]);
+    go(e,from?arc(base,from.left-r.left,from.top-r.top,-70,.15):[{transform:base+'scale(.6)',opacity:0},{transform:base||'none',opacity:1}]);
   }
-  stage.querySelectorAll('[data-w]').forEach(e=>{const b=bars[e.dataset.k||e.dataset.bar];if(b!=null&&b!==e.dataset.w)e.animate([{width:b+'%'},{width:e.dataset.w+'%'}],{duration:st.op==='wait'?1000/SPEEDS[pace]:d,easing:st.op==='wait'?'linear':ease})});
+  stage.querySelectorAll('[data-w]').forEach(e=>{const b=bars[e.dataset.k||e.dataset.bar];if(b!=null&&b!==e.dataset.w)e.animate([{width:b+'%'},{width:e.dataset.w+'%'}],{delay:st.op==='wait'?0:lead,fill:'backwards',duration:st.op==='wait'?1000/SPEEDS[pace]:d,easing:st.op==='wait'?'linear':ease})});
   /* 사라진 요소는 복제본이 아래로 빠지며 사라진다 */
   for(const[k,{r,e}]of old)if(!keys.has(k)&&!k.startsWith('v:')){
     const g=e.cloneNode(true);g.classList.add('ghost');g.removeAttribute('data-k');
     g.style.cssText+=`;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;transform:none`;
-    stage.append(g);g.animate([{transform:'none',opacity:1},{transform:'translateY(46px) scale(.75)',opacity:0}],{duration:d*1.3,easing:'ease-in',fill:'forwards'}).onfinish=()=>g.remove()}
+    stage.append(g);g.animate([{transform:'none',opacity:1},{transform:'translateX(-5px)',offset:.12},{transform:'translateX(5px)',offset:.24},{transform:'none',opacity:1,offset:.36},{transform:'translateY(60px) scale(.7)',opacity:0}],{duration:d*1.5,delay:lead,easing:'ease-in',fill:'both'}).onfinish=()=>g.remove()}
   if(st.op==='evict')$('#ev').animate([{transform:'scale(1.18)'},{transform:'none'}],{duration:d});
 }
 /* 엔트리가 들고 있는 lru_node 참조를 점선으로 표시한다 */
 function wire(st,fresh){
   const a=fresh.find(n=>n.k==='d:'+st.k),b=fresh.find(n=>n.k==='l:'+st.k);if(!a||!b)return;
-  const s=box($('#stage')),x1=a.r.right-s.left,y1=a.r.top+a.r.height/2-s.top,x2=b.r.left+b.r.width/2-s.left,y2=b.r.bottom-s.top+1,g=box($('.col')).left-s.left-5,y=y2+5;
-  $('#stage').insertAdjacentHTML('beforeend',`<svg id="wire" aria-hidden="true"><path d="M${x1} ${y1}H${g-8}Q${g} ${y1} ${g} ${y1-8}V${y+8}Q${g} ${y} ${g+8} ${y}H${x2-4}Q${x2} ${y} ${x2} ${y2}"/></svg>`);
-  if(!calm.matches)$('#wire').animate([{opacity:0},{opacity:0,offset:.7},{opacity:1}],700)}
+  const s=box($('#stage')),x1=a.r.right-s.left,y1=a.r.top+a.r.height/2-s.top,x2=b.r.left+b.r.width/2-s.left,y2=b.r.bottom-s.top+1,g=box($('.col')).left-s.left-5,y=y2+5,dy=Math.sign(y-y1)||1,c=Math.min(8,Math.abs(y-y1)/2);
+  $('#stage').insertAdjacentHTML('beforeend',`<svg id="wire" aria-hidden="true"><path d="M${x1} ${y1}H${g-c}Q${g} ${y1} ${g} ${y1+dy*c}V${y-dy*c}Q${g} ${y} ${g+c} ${y}H${x2-4}Q${x2} ${y} ${x2} ${y2}"/></svg>`);
+  if(!calm.matches)$('#wire').animate([{opacity:0},{opacity:0,offset:.7},{opacity:1}],1100)}
+/* 주목 테두리를 볼 곳에 맞춘다 */
+function spots(st,intro,animate){
+  const M=$('main'),m=box(M);
+  document.querySelectorAll('.spot').forEach((e,j)=>{const a=!intro&&st.at[j],el=a&&(a[0]==='cmd'?$('#cmd'):$(`#stage [data-at=${a[0]}]`)),was=e.classList.contains('on');
+    e.classList.toggle('on',!!el);if(!el)return;
+    const q=box(el);e.style.setProperty('--glide',animate&&was&&!calm.matches?`${.42/Math.min(SPEEDS[pace],2)}s cubic-bezier(.3,.8,.25,1)`:'0s');
+    e.style.left=q.left-m.left-4+'px';e.style.top=q.top-m.top-4+'px';e.style.width=q.width+8+'px';e.style.height=q.height+8+'px';
+    e.firstChild.textContent=a[1];
+    if(animate&&!calm.matches)e.firstChild.animate([{transform:'translateX(-50%) scale(.7)',opacity:0},{transform:'translateX(-50%)',opacity:1}],{duration:260,delay:180,fill:'backwards',easing:'ease-out'});
+    /* 좁은 화면에서는 볼 곳이 설명과 조작부 사이에 들어오도록 스크롤한다 */
+    if(!j&&animate&&innerWidth<1000){const top=a[0]==='cmd'?0:box($('#cap')).height+22,bottom=box($('footer')).top-10;
+      if(a[0]==='cmd'?q.top<0:q.top<top||q.bottom>bottom)scrollTo({top:a[0]==='cmd'?0:scrollY+q.top-top,behavior:calm.matches?'auto':'smooth'})}
+  })}
 
 /* ---- 화면 갱신 ---- */
 const prompt=m=>m.prompt?'<span class="p">mini-redis&gt; </span>':'';
 function show(n,animate=true){
   i=Math.max(0,Math.min(P.frames.length-1,n));
-  const f=P.frames[i],{c,m,st}=f,done=!!st.show||st.op==='wait'&&f.last;
+  const f=P.frames[i],{c,m,st}=f,done=!!st.show||st.op==='wait'&&f.last,M=$('main');
   $('#app').classList.toggle('short',c.scene!=='pubsub');
-  $('#run').textContent='$ '+P.run;
   $('#log').className=f.intro?'plan':'';
   $('#log').innerHTML=f.intro?'<div>실행할 명령</div>'+c.cmds.map(o=>`<div><b>${esc(o.line)}</b></div>`).join(''):c.cmds.slice(Math.max(0,f.mi-9),f.mi).map(o=>`<div>${o.prompt?'mini-redis&gt; ':''}<b>${esc(o.line)}</b>\n${esc(o.out)}</div>`).join('');
   $('#cmd .line').innerHTML=prompt(m)+(f.intro?'':esc(m.line));
   $('#toks').innerHTML=!f.intro&&m.tokens&&m.prompt?m.tokens.map(t=>`<span>${esc(t)}</span>`).join(''):'';
   $('#out').textContent=!f.intro&&(done||f.last)?m.out:'';
   $('#out').classList.toggle('err',m.out.startsWith('(error)'));
-  const[label,tone]=OPS[st.op];
-  $('#op').textContent=NAME[c.id]?.[st.op]||label;$('#op').className=tone||'';
-  if(c.id==='b2')$('#op').className='';
-  $('#text').textContent=st.cap;$('#src').textContent=st.src;
-  move(SCENES[c.scene](st.s,st,m),c.scene,st,animate&&!f.intro);
+  M.className=tone(f);
+  /* 이 명령이 거치는 단계. 이어지는 같은 단계는 하나로 묶는다 */
+  const steps=[];P.frames.forEach((g,j)=>{if(g.m!==m||g.intro)return;const n=label(g),z=steps[steps.length-1];if(z&&z.n===n)z.b=j;else steps.push({n,a:j,b:j})});
+  $('#flow').innerHTML=steps.map(z=>`<li class="${i>z.b?'done':i>=z.a?'now':''}"${i>=z.a&&i<=z.b?' aria-current="step"':''}>${z.n}</li>`).join('');
+  $('#text').textContent=st.cap;$('#why').innerHTML=esc(st.why)+`<code>${esc(st.src)}</code>`;
+  move(SCENES[c.scene](st.s,st,m),c.scene,st,animate&&!f.intro);spots(st,f.intro,animate);
   if(f.first&&animate&&!calm.matches)$('#cmd .line').animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:450,easing:'steps(14)'});
-  const it=$('#intro');it.children[0].textContent=P.name===c.label?P.run:c.label;it.children[1].textContent=c.title;it.children[2].textContent=c.desc;
+  const it=$('#intro');it.children[0].textContent=c.label;it.children[1].textContent=c.title;it.children[2].textContent=c.desc;
   if(it.classList.contains('show')!==!!f.intro){it.classList.toggle('show',!!f.intro);
     if(animate&&!calm.matches)it.animate(f.intro?[{clipPath:'inset(0 100% 0 0)',visibility:'visible',opacity:1},{clipPath:'inset(0)',visibility:'visible',opacity:1}]:[{clipPath:'inset(0)',visibility:'visible',opacity:1},{clipPath:'inset(0 0 0 100%)',visibility:'visible',opacity:1}],{duration:420,easing:'ease-in-out'})}
   document.querySelectorAll('#time button').forEach((b,j)=>{const k=P.chapters[j];b.setAttribute('aria-current',j===f.ci);b.querySelector('u').style.width=Math.max(0,Math.min(1,(i-k.at+1)/k.n))*100+'%'});
   $('#count').textContent=`단계 ${i+1} / ${P.frames.length}`;
   try{if(location.hash!=='#'+c.id)history.replaceState(null,'','#'+c.id)}catch{}
   plan()}
-function dwell(f){if(f.intro)return 3000;return f.st.ms||Math.max(1300,700+f.st.cap.length*42)+(f.st.show?500:0)}
+function dwell(f){if(f.intro)return 3200;return f.st.ms||(1500+(f.st.cap.length+f.st.why.length)*30)*(f.again?.62:1)}
 function plan(){clearTimeout(timer);if(!playing)return;
   timer=setTimeout(()=>{const f=P.frames[i];if(i>=P.frames.length-1||stepMode&&f.last&&!f.intro)return play(false);show(i+1)},dwell(P.frames[i])/SPEEDS[pace])}
 function play(on){playing=on;$('#play').textContent=on?'일시 정지':'재생';if(on&&i>=P.frames.length-1)return show(0);
@@ -314,7 +351,8 @@ $('#fs').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():docu
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,b=e.target.closest?.('button');
   if(k===' '&&!b){e.preventDefault();play(!playing)}else if(k==='Enter'&&!b){$('#nextc').click()}
   else if(k==='ArrowRight'){e.preventDefault();manual(i+1)}else if(k==='ArrowLeft'){e.preventDefault();manual(i-1)}});
-let width=innerWidth;addEventListener('resize',()=>{if(width!==innerWidth){width=innerWidth;show(i,false)}});
+let width=innerWidth;addEventListener('resize',()=>{if(width!==innerWidth){width=innerWidth;show(i,false)}else spots(P.frames[i].st,P.frames[i].intro,false)});
+document.fonts?.ready.then(()=>spots(P.frames[i].st,P.frames[i].intro,false));
 function route(){const id=location.hash.slice(1);for(const p of DATA){const c=p.chapters.find(c=>c.id===id);if(c)return open(p,c.at)}open(DATA[0],0)}
 addEventListener('hashchange',()=>{if(location.hash.slice(1)!==P.frames[i].c.id)route()});
 route();if(!calm.matches)play(true);

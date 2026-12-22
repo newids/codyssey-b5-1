@@ -50,7 +50,7 @@ mini-redis> quit
 python3 -m unittest discover -s tests -v
 ```
 
-테스트는 152개이고, 단위(자료구조), 통합(엔진·명령), E2E(`main.py`를 실제 프로세스로 실행)로 나뉩니다.
+테스트는 153개이고, 단위(자료구조), 통합(엔진·명령), E2E(`main.py`를 실제 프로세스로 실행)로 나뉩니다.
 TTL은 가짜 시계(`tests/fake_clock.py`)를 주입해 실제로 기다리지 않고 검증합니다.
 
 커버리지 확인(선택, `coverage` 필요):
@@ -73,6 +73,7 @@ python3 demo/bonus_demo.py          # 보너스 1~5 시연
 
 `demo/motion/index.html`을 브라우저로 열면 위 시연에서 저장소 상태가 바뀌는 과정을 한 단계씩 볼 수 있습니다.
 메모리 사용량, 해시맵 버킷, LRU 리스트, TTL 힙이 명령마다 어떻게 바뀌는지 움직임과 설명으로 보여 줍니다.
+단계마다 주목할 곳을 테두리와 이름표로 표시하고 나머지는 흐리게 합니다. 위쪽에는 명령의 처리 순서와 쉬운 설명이 나옵니다.
 
 | 조작 | 동작 |
 | --- | --- |
@@ -104,7 +105,7 @@ mini_redis/
 ├── parser.py               # 입력 토큰화(큰따옴표 지원)
 ├── commands.py             # 명령 분기, 인자 검사, Redis 스타일 출력, 에러 표준
 └── repl.py                 # mini-redis> 프롬프트 루프
-tests/                      # unittest 152개
+tests/                      # unittest 153개
 demo/                       # 시연 재생기와 시나리오
 └── motion/                 # 시연 모션 그래픽 (index.html, 생성기, 템플릿)
 docs/                       # 가이드, 학습 자료, 평가 대비 답변서

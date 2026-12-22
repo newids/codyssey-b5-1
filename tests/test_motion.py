@@ -59,6 +59,19 @@ class MotionTest(unittest.TestCase):
                 self.assertEqual(sorted(m[0] for m in state["mem"]), sorted(state["lru"]))
                 self.assertEqual(sum(m[1] for m in state["mem"]), state["used"])
 
+    def test_every_step_has_explanation_and_focus(self):
+        """모든 단계에 쉬운 설명과 주목할 곳이 있고, 그 영역이 화면에 있다."""
+        areas = {"store": "cmd mem hash lru heap", "array": "cmd arr", "deque": "cmd dq0 dq1 dq2",
+                 "tree": "cmd tree row", "bst": "cmd tree row", "pubsub": "cmd pub ch q"}
+        for program in (0, 1, 2):
+            for chapter, command in self.commands(program):
+                for step in command["steps"]:
+                    self.assertTrue(step["why"], step["cap"])
+                    self.assertIn(len(step["at"]), (1, 2), step["cap"])
+                    for area, tag in step["at"]:
+                        self.assertIn(area, areas[chapter["scene"]].split(), step["cap"])
+                        self.assertTrue(tag)
+
     def test_generated_html_is_up_to_date(self):
         """엔진, 시나리오, 템플릿을 고쳤다면 build_motion.py를 다시 실행해야 한다."""
         path = os.path.join(ROOT, "demo", "motion", "index.html")
