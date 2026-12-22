@@ -50,7 +50,7 @@ mini-redis> quit
 python3 -m unittest discover -s tests -v
 ```
 
-테스트는 137개이고, 단위(자료구조), 통합(엔진·명령), E2E(`main.py`를 실제 프로세스로 실행)로 나뉩니다.
+테스트는 152개이고, 단위(자료구조), 통합(엔진·명령), E2E(`main.py`를 실제 프로세스로 실행)로 나뉩니다.
 TTL은 가짜 시계(`tests/fake_clock.py`)를 주입해 실제로 기다리지 않고 검증합니다.
 
 커버리지 확인(선택, `coverage` 필요):
@@ -67,6 +67,24 @@ python3 demo/run_demo.py            # 평가 항목 1-1 ~ 1-5를 순서대로 �
 python3 demo/run_demo.py --step     # Enter를 누를 때마다 한 명령씩 진행
 python3 main.py < demo/scenario_mission.txt   # 미션 예시를 그대로 재현 (입력 명령도 함께 출력)
 python3 demo/bonus_demo.py          # 보너스 1~5 시연
+```
+
+### 모션 그래픽
+
+`demo/motion/index.html`을 브라우저로 열면 위 시연에서 저장소 상태가 바뀌는 과정을 한 단계씩 볼 수 있습니다.
+메모리 사용량, 해시맵 버킷, LRU 리스트, TTL 힙이 명령마다 어떻게 바뀌는지 움직임과 설명으로 보여 줍니다.
+
+| 조작 | 동작 |
+| --- | --- |
+| Space | 재생 / 일시 정지 |
+| ← → | 이전 / 다음 단계 |
+| Enter | 다음 명령 (`명령마다 멈춤`을 켜면 `--step`처럼 명령이 끝날 때마다 멈춤) |
+
+화면의 상태와 출력은 실제 엔진을 실행해 기록한 값입니다. 엔진, 시나리오, `template.html`을 고쳤다면 다시 만듭니다.
+시간은 가짜 시계로 계산하므로(명령마다 0.15초, `@sleep`은 지정한 초) 빌드할 때 실제로 기다리지 않습니다.
+
+```bash
+python3 demo/motion/build_motion.py
 ```
 
 ## 구조
@@ -86,8 +104,9 @@ mini_redis/
 ├── parser.py               # 입력 토큰화(큰따옴표 지원)
 ├── commands.py             # 명령 분기, 인자 검사, Redis 스타일 출력, 에러 표준
 └── repl.py                 # mini-redis> 프롬프트 루프
-tests/                      # unittest 137개
+tests/                      # unittest 152개
 demo/                       # 시연 재생기와 시나리오
+└── motion/                 # 시연 모션 그래픽 (index.html, 생성기, 템플릿)
 docs/                       # 가이드, 학습 자료, 평가 대비 답변서
 STACK_QUEUE_DEQUE.md        # [보너스 2] 스택/큐/덱 조사 문서
 ```
