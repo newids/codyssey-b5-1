@@ -315,10 +315,15 @@ class TracedRedis(MiniRedis):
     def _evict_if_needed(self):
         if 0 < self.maxmemory < self._used:
             victim = self._lru.peek_back()
+            first = self._ledger[0][0]  # 남은 키 중 가장 먼저 저장한 키
+            why = "LRU 리스트의 맨 뒤가 가장 오랫동안 쓰지 않은 키입니다. 사용량이 한도 이하가 될 때까지 맨 뒤부터 지웁니다."
+            tag = "맨 뒤 {}".format(victim)
+            if first != victim:  # 저장 순서와 사용 순서가 달라 LRU와 FIFO의 결과가 갈리는 경우
+                why = "먼저 저장한 키는 {0}지만, 그 뒤에 GET으로 조회해서 남습니다. 저장한 뒤 한 번도 쓰지 않은 {1}이 맨 뒤에 있어 지워집니다.".format(first, victim)
+                tag = "{}는 남고 {} 제거".format(first, victim)
             self.trace("over", "사용량 {} 한도 {} 넘어 {} 키를 지우기로 합니다.".format(
                 josa(self._used, "이", "가"), josa(self.maxmemory, "을", "를"), victim), "MiniRedis._evict_if_needed", victim,
-                why="LRU 리스트의 맨 뒤가 가장 오랫동안 쓰지 않은 키입니다. 사용량이 한도 이하가 될 때까지 맨 뒤부터 지웁니다.",
-                at=[("lru", "맨 뒤 {}".format(victim)), ("mem", "{} > {}".format(self._used, self.maxmemory))])
+                why=why, at=[("lru", tag), ("mem", "{} > {}".format(self._used, self.maxmemory))])
             self.reason = "메모리 한도 초과"
         super()._evict_if_needed()
 
@@ -505,7 +510,7 @@ EVAL_CHAPTERS = (
     ("e1-1", "1-1", "String 기본 명령", "SET, GET, EXISTS, DBSIZE, KEYS, DEL이 해시맵과 LRU 리스트를 어떻게 바꾸는지 봅니다."),
     ("e1-2", "1-2", "LRU 자동 제거", "maxmemory를 30바이트로 두고 세 번째 키를 저장할 때 어떤 키가 제거되는지 봅니다."),
     ("e1-3", "1-3", "INFO memory", "제거가 끝난 뒤 used_memory와 evicted_keys 값을 확인합니다."),
-    ("e1-2b", "1-2 보충", "GET이 바꾸는 LRU 순서", "user:2를 조회한 뒤 새 키를 저장하면 user:3이 제거되는 과정을 봅니다."),
+    ("e1-2b", "1-2 보충", "GET이 바꾸는 LRU 순서", "1-2에서는 가장 먼저 저장한 키가 지워졌습니다. 이번에는 user:2를 먼저 조회해서, 나중에 저장한 user:3이 대신 지워지는 것을 봅니다."),
     ("e1-4", "1-4", "TTL 만료", "만료 시각이 힙에 들어가고, 3초 뒤 다음 명령에서 키가 지워지는 과정을 봅니다."),
     ("e1-4b", "1-4 보충", "TTL 초기화와 즉시 삭제", "SET으로 덮어쓰면 TTL이 사라지고, EXPIRE 0은 키를 바로 지웁니다."),
     ("e1-5", "1-5", "에러 처리", "잘못된 명령은 단계별 검사에서 멈추고 저장소 상태를 바꾸지 않습니다."),

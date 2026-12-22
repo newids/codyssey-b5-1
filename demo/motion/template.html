@@ -57,7 +57,7 @@ main{position:relative;display:grid;grid-template-columns:minmax(0,33fr) minmax(
 /* 주목 표시: 볼 영역을 테두리로 감싸고 이름표를 붙인다 */
 main{--tone:var(--blue)}main.red{--tone:var(--red)}main.time{--tone:var(--time)}
 .spot{position:absolute;z-index:4;pointer-events:none;border:3px solid var(--tone);border-radius:14px;opacity:0;transition:left var(--glide),top var(--glide),width var(--glide),height var(--glide),opacity .2s,border-color .2s;--glide:.42s cubic-bezier(.3,.8,.25,1)}
-.spot.on{opacity:1}
+.spot.on{opacity:1}.spot:has(+.spot){z-index:5}
 .spot b{position:absolute;left:50%;top:-15px;transform:translateX(-50%);background:var(--tone);color:var(--bg);font-size:15px;line-height:1;font-weight:700;padding:6px 11px;border-radius:14px;white-space:nowrap;transition:background .2s}
 .dim{opacity:.36}
 .diff{font:700 17px/1 var(--mono);color:var(--bg);background:var(--tone);border-radius:12px;padding:4px 9px;margin-left:8px;display:inline-block;vertical-align:4px}
