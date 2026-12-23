@@ -1,4 +1,4 @@
-# 시연 재생기(demo/motion/index.html)를 GitHub Pages에 배포한다.
+# 시연 재생기(index.html)와 가이드 모션 그래픽(guide.html, guide.mp4)을 GitHub Pages에 배포한다.
 # 저장소 Settings > Pages > Source를 "GitHub Actions"로 한 번 설정해야 한다.
 name: Deploy demo player
 
@@ -34,7 +34,7 @@ jobs:
       - name: Prepare site
         run: |
           mkdir _site
-          cp demo/motion/index.html _site/index.html
+          cp demo/motion/index.html demo/motion/guide.html demo/motion/guide.mp4 _site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
