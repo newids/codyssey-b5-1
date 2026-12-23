@@ -92,6 +92,8 @@ python3 demo/motion/build_motion.py
 
 ### 가이드 모션 그래픽
 
+웹에서 바로 보기: [재생기](https://newids.github.io/codyssey-b5-1/guide.html) · [영상](https://newids.github.io/codyssey-b5-1/guide.mp4) (`main`에 병합한 뒤 열립니다)
+
 `demo/motion/guide.html`(재생기)과 `demo/motion/guide.mp4`(영상, 2분 42초, 소리 없음)는 [`01_GUIDE.md`](docs/01_GUIDE.md)의 Step 1~8을 따라 만드는 과정과 5장 시나리오의 실행 결과를 이어서 보여 줍니다.
 재생기에서는 Space로 재생하거나 멈추고, ← →로 장면을 옮깁니다.
 엔진, 가이드, `guide_template.html`을 고쳤다면 다시 만듭니다. 영상 녹화에만 Playwright와 ffmpeg가 필요합니다.
