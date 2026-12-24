@@ -187,6 +187,7 @@ def read_source(name):
 
 def render(tests):
     template = read_source("guide_template.html").replace("/*SHOTS*/", read_source("guide_shots.js"))
+    template = template.replace("/*CUES*/", read_source("guide_cues.js"))
     return template.replace("/*DATA*/{}", to_json(build())).replace("/*TESTS*/[]", to_json(tests))
 
 

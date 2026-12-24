@@ -1,0 +1,362 @@
+{
+ "model": "supertonic-3",
+ "clips": [
+  {
+   "file": "01.ogg",
+   "text": "레디스는 키와 값을 메모리에 저장하는 저장소입니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 3.278
+  },
+  {
+   "file": "02.ogg",
+   "text": "가이드 여덟 단계를 따라, 작은 레디스를 아래부터 쌓습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 3.735
+  },
+  {
+   "file": "03.ogg",
+   "text": "양 끝에 빈 노드를 둔 리스트입니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.957
+  },
+  {
+   "file": "04.ogg",
+   "text": "새 키는 항상 맨 앞에 넣습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.821
+  },
+  {
+   "file": "05.ogg",
+   "text": "다시 쓴 키는 맨 앞으로 옮깁니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.785
+  },
+  {
+   "file": "06.ogg",
+   "text": "자리가 모자라면 맨 뒤의 키를 뺍니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.092
+  },
+  {
+   "file": "07.ogg",
+   "text": "해시 맵은 키를 섞어 숫자 하나로 만듭니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.452
+  },
+  {
+   "file": "08.ogg",
+   "text": "버킷 개수로 나눈 나머지가, 키의 자리입니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.899
+  },
+  {
+   "file": "09.ogg",
+   "text": "키를 넣을수록 버킷이 가득 찹니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.025
+  },
+  {
+   "file": "10.ogg",
+   "text": "일곱 번째 키가 기준을 넘으면,",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.937
+  },
+  {
+   "file": "11.ogg",
+   "text": "버킷을 두 배로 늘리고, 모든 키의 자리를 다시 계산합니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 3.891
+  },
+  {
+   "file": "12.ogg",
+   "text": "최소 힙은 새 값을 맨 끝에 넣고,",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.029
+  },
+  {
+   "file": "13.ogg",
+   "text": "부모보다 작으면 위로 올립니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.635
+  },
+  {
+   "file": "14.ogg",
+   "text": "팔 초는 두 번 올라가, 맨 위에 도착합니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.492
+  },
+  {
+   "file": "15.ogg",
+   "text": "맨 위를 꺼내면, 다음으로 작은 값이 올라옵니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 3.157
+  },
+  {
+   "file": "16.ogg",
+   "text": "이제 세 부품을 하나로 조립합니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.061
+  },
+  {
+   "file": "17.ogg",
+   "text": "해시 맵은 값과 함께, 리스트 노드의 위치도 기억합니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 3.438
+  },
+  {
+   "file": "18.ogg",
+   "text": "그래서 키를 찾자마자, 노드를 맨 앞으로 옮깁니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 3.168
+  },
+  {
+   "file": "19.ogg",
+   "text": "메모리 한도를 삼십 바이트로 정하고,",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.109
+  },
+  {
+   "file": "20.ogg",
+   "text": "키와 값의 크기를 더해 사용량을 셉니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.262
+  },
+  {
+   "file": "21.ogg",
+   "text": "세 번째 키를 저장하면 한도를 넘습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.602
+  },
+  {
+   "file": "22.ogg",
+   "text": "그래서 가장 오래 안 쓴 키를 지웁니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.114
+  },
+  {
+   "file": "23.ogg",
+   "text": "다시 한도 안으로 돌아왔습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.623
+  },
+  {
+   "file": "24.ogg",
+   "text": "만료 시각은 엔트리와 힙, 두 곳에 적습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.757
+  },
+  {
+   "file": "25.ogg",
+   "text": "값을 덮어쓰면 만료가 사라지고, 힙에는 낡은 기록만 남습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 4.375
+  },
+  {
+   "file": "26.ogg",
+   "text": "낡은 기록은 버리고, 키는 그대로 둡니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.433
+  },
+  {
+   "file": "27.ogg",
+   "text": "만료 시각이 지난 키는 실제로 지웁니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.253
+  },
+  {
+   "file": "28.ogg",
+   "text": "완성한 저장소를 가까이에서 봅니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.004
+  },
+  {
+   "file": "29.ogg",
+   "text": "해시 맵은 값을 바로 찾고,",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.676
+  },
+  {
+   "file": "30.ogg",
+   "text": "리스트는 쓴 순서를 기억하고,",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.559
+  },
+  {
+   "file": "31.ogg",
+   "text": "힙은 먼저 만료될 키를 맨 앞에 둡니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.073
+  },
+  {
+   "file": "32.ogg",
+   "text": "세 구조가 일을 나눠 맡습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.785
+  },
+  {
+   "file": "33.ogg",
+   "text": "입력한 명령은 공백을 기준으로 나눕니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.347
+  },
+  {
+   "file": "34.ogg",
+   "text": "나눈 토큰에서 어떤 명령인지 찾고,",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.347
+  },
+  {
+   "file": "35.ogg",
+   "text": "저장소가 일을 마치면 결과를 출력합니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.543
+  },
+  {
+   "file": "36.ogg",
+   "text": "지금까지 만든 부품은 다섯 개입니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.088
+  },
+  {
+   "file": "37.ogg",
+   "text": "다섯 부품이 이어져, 하나의 프로그램이 됩니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.621
+  },
+  {
+   "file": "38.ogg",
+   "text": "층마다 테스트로 확인합니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.484
+  },
+  {
+   "file": "39.ogg",
+   "text": "시간은 가짜 시계로 넘겨, 기다리지 않습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.54
+  },
+  {
+   "file": "40.ogg",
+   "text": "모든 테스트를 통과했습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.432
+  },
+  {
+   "file": "41.ogg",
+   "text": "이제 가이드의 명령을 순서대로 입력합니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.665
+  },
+  {
+   "file": "42.ogg",
+   "text": "세 번째 키를 저장하자, 첫 번째 키가 제거됩니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 3.188
+  },
+  {
+   "file": "43.ogg",
+   "text": "제거된 키를 조회하면 값이 없습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.094
+  },
+  {
+   "file": "44.ogg",
+   "text": "두 번째 키에는 삼 초 만료를 겁니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.94
+  },
+  {
+   "file": "45.ogg",
+   "text": "삼 초가 지나면, 그 키도 사라집니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.29
+  },
+  {
+   "file": "46.ogg",
+   "text": "한도보다 큰 값과 없는 명령은 에러로 막습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 3.0
+  },
+  {
+   "file": "47.ogg",
+   "text": "모든 출력이 가이드와 같습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.774
+  },
+  {
+   "file": "48.ogg",
+   "text": "작은 레디스는 키로 값을 찾고,",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.053
+  },
+  {
+   "file": "49.ogg",
+   "text": "오래된 키를 비우고,",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.226
+  },
+  {
+   "file": "50.ogg",
+   "text": "때가 되면 만료시킵니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 1.403
+  },
+  {
+   "file": "51.ogg",
+   "text": "직접 만든 작은 레디스가 완성됐습니다.",
+   "voice": "F1",
+   "speed": 1.08,
+   "seconds": 2.39
+  }
+ ]
+}
