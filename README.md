@@ -50,7 +50,7 @@ mini-redis> quit
 python3 -m unittest discover -s tests -v
 ```
 
-테스트는 159개이고, 단위(자료구조), 통합(엔진·명령), E2E(`main.py`를 실제 프로세스로 실행)로 나뉩니다.
+테스트는 161개이고, 단위(자료구조), 통합(엔진·명령), E2E(`main.py`를 실제 프로세스로 실행)로 나뉩니다.
 TTL은 가짜 시계(`tests/fake_clock.py`)를 주입해 실제로 기다리지 않고 검증합니다.
 
 커버리지 확인(선택, `coverage` 필요):
@@ -69,11 +69,11 @@ python3 main.py < demo/scenario_mission.txt   # 미션 예시를 그대로 재�
 python3 demo/bonus_demo.py          # 보너스 1~5 시연
 ```
 
-### 모션 그래픽
+### 재생기
 
 [웹에서 바로 보기](https://newids.github.io/codyssey-b5-1/) (`main`에 병합하면 GitHub Pages에 자동으로 배포됩니다)
 
-`demo/motion/index.html`을 브라우저로 열면 위 시연에서 저장소 상태가 바뀌는 과정을 한 단계씩 볼 수 있습니다.
+`demo/player/index.html`을 브라우저로 열면 위 시연에서 저장소 상태가 바뀌는 과정을 한 단계씩 볼 수 있습니다.
 메모리 사용량, 해시맵 버킷, LRU 리스트, TTL 힙이 명령마다 어떻게 바뀌는지 움직임과 설명으로 보여 줍니다.
 단계마다 주목할 곳을 테두리와 이름표로 표시하고 나머지는 흐리게 합니다. 위쪽에는 명령의 처리 순서와 쉬운 설명이 나옵니다.
 
@@ -87,21 +87,34 @@ python3 demo/bonus_demo.py          # 보너스 1~5 시연
 시간은 가짜 시계로 계산하므로(명령마다 0.15초, `@sleep`은 지정한 초) 빌드할 때 실제로 기다리지 않습니다.
 
 ```bash
-python3 demo/motion/build_motion.py
+python3 demo/player/build_motion.py
 ```
 
 ### 가이드 모션 그래픽
 
 웹에서 바로 보기: [재생기](https://newids.github.io/codyssey-b5-1/guide.html) · [영상](https://newids.github.io/codyssey-b5-1/guide.mp4) (`main`에 병합한 뒤 열립니다)
 
-`demo/motion/guide.html`(재생기)과 `demo/motion/guide.mp4`(영상, 2분 42초, 소리 없음)는 [`01_GUIDE.md`](docs/01_GUIDE.md)의 Step 1~8을 따라 만드는 과정과 5장 시나리오의 실행 결과를 이어서 보여 줍니다.
+`demo/video/guide.html`(재생기)과 `demo/video/guide.mp4`(영상, 3분 19초, 소리 없음)는 [`01_GUIDE.md`](docs/01_GUIDE.md)의 Step 1~8을 따라 만드는 과정과 5장 시나리오의 실행 결과를 이어서 보여 줍니다.
 재생기에서는 Space로 재생하거나 멈추고, ← →로 장면을 옮깁니다.
-엔진, 가이드, `guide_template.html`을 고쳤다면 다시 만듭니다. 영상 녹화에만 Playwright와 ffmpeg가 필요합니다.
+엔진, 가이드, `guide_template.html`, `guide_shots.js`를 고쳤다면 다시 만듭니다. 영상 녹화에만 Playwright와 ffmpeg가 필요합니다.
 
 ```bash
-python3 demo/motion/build_guide.py     # guide.html
-python3 demo/motion/record_guide.py    # guide.mp4
+python3 demo/video/build_guide.py     # guide.html
+python3 demo/video/record_guide.py    # guide.mp4
 ```
+
+장면 연출은 [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft)(Apache-2.0)의 레시피 문서를 참고해 `guide_shots.js`에 새로 구현했습니다.
+
+| 장면 | 참고한 레시피 | 연출 |
+| --- | --- | --- |
+| 소개 | typewriter-moves | 제목을 썼다 지우고 고쳐 씁니다 |
+| Step 1 | element-body-moves | 옮기는 노드가 떠오르고 그림자는 책상에 남습니다 |
+| 둘러보기 | graze-face-tour | 저장소 위를 낮게 날면 키들이 제자리에 내려앉습니다 |
+| Step 7 | glass-pill-dictation-typing | 명령을 치는 동안 입력창의 빛이 꺼집니다 |
+| 연결 | integration-hub-map | 부품 목록이 뒤집히고 다섯 부품이 동시에 이어집니다 |
+| Step 8 | list-stack-press | 테스트 묶음이 쌓이며 더미를 누르고 숫자가 올라갑니다 |
+| 요약 | word-relay-filmstrip | 실행 화면이 한 칸씩 넘어가며 동사가 바뀝니다 |
+| 완성 | vertical-word-roll-blur-cycle | 끝말이 세로로 굴러 답에 멈춥니다 |
 
 ## 구조
 
@@ -120,9 +133,10 @@ mini_redis/
 ├── parser.py               # 입력 토큰화(큰따옴표 지원)
 ├── commands.py             # 명령 분기, 인자 검사, Redis 스타일 출력, 에러 표준
 └── repl.py                 # mini-redis> 프롬프트 루프
-tests/                      # unittest 159개
-demo/                       # 시연 재생기와 시나리오
-└── motion/                 # 시연 모션 그래픽 (index.html, guide.html, guide.mp4, 생성기, 템플릿)
+tests/                      # unittest 161개
+demo/                       # 시연 스크립트와 시나리오
+├── player/                 # 재생기 (index.html, 생성기, 템플릿)
+└── video/                  # 가이드 모션 그래픽 (guide.mp4, guide.html, 생성기, 녹화기, 템플릿)
 docs/                       # 가이드, 학습 자료, 평가 대비 답변서, 실제 사용 예
 STACK_QUEUE_DEQUE.md        # [보너스 2] 스택/큐/덱 조사 문서
 ```

@@ -34,7 +34,7 @@ jobs:
       - name: Prepare site
         run: |
           mkdir _site
-          cp demo/motion/index.html demo/motion/guide.html demo/motion/guide.mp4 _site/
+          cp demo/player/index.html demo/video/guide.html demo/video/guide.mp4 _site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

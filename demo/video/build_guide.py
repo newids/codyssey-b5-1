@@ -1,10 +1,10 @@
 """가이드 모션 그래픽 생성기.
 
-    python3 demo/motion/build_guide.py      # demo/motion/guide.html 을 다시 만든다
+    python3 demo/video/build_guide.py      # demo/video/guide.html 을 다시 만든다
 
 docs/01_GUIDE.md의 Step 1~8과 5장 실행 시나리오를 영상처럼 이어 보여 준다.
 리스트 순서, 해시값, 힙 배열, 저장소 상태, 명령 출력은 모두 실제 코드를 실행해 얻는다.
-저장소 상태 기록에는 build_motion.py의 TracedRedis를 그대로 쓴다.
+저장소 상태 기록에는 demo/player/build_motion.py의 TracedRedis를 그대로 쓴다.
 """
 
 import json
@@ -15,7 +15,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(ROOT, "demo", "player"))
 
 from build_motion import COMMAND_DELAY, Recorder, TracedRedis  # noqa: E402
 from mini_redis.hash_map import HashMap, fnv1a_hash  # noqa: E402
@@ -32,6 +32,8 @@ HEAP_ITEMS = ((30, "user:1"), (12, "user:2"), (45, "user:3"), (8, "user:4"))
 ENGINE_LINES = ('SET user:1 "Alice"', 'SET user:2 "Bob"', "GET user:1")
 LRU_LINES = ("CONFIG SET maxmemory 30", 'SET user:1 "Alice"', 'SET user:2 "Bob"', 'SET user:3 "Charlie"')
 TTL_LINES = ("EXPIRE user:3 2", "EXPIRE user:2 3", 'SET user:3 "Choi"', "@sleep 2", "DBSIZE", "@sleep 1", "GET user:2")
+TOUR_LINES = ('SET user:1 "Alice"', 'SET user:2 "Bob"', 'SET user:3 "Charlie"', 'SET user:4 "Dana"',
+              "EXPIRE user:1 30", "EXPIRE user:3 12", "EXPIRE user:2 45")
 PARSE_LINE = 'SET name "Kim Coding"'
 
 
@@ -149,6 +151,7 @@ def build():
     engine_db, engine_rec = new_engine()
     lru_db, lru_rec = new_engine()
     result_db, result_rec = new_engine()
+    tour_db, tour_rec = new_engine()
     scenario = read_guide_scenario()
     return {
         "list": trace_list(),
@@ -157,6 +160,7 @@ def build():
         "engine": trace_commands(engine_db, engine_rec, ENGINE_LINES),
         "lru": trace_commands(lru_db, lru_rec, LRU_LINES),
         "ttl": trace_commands(lru_db, lru_rec, TTL_LINES),  # Step 5가 끝난 상태에서 이어진다
+        "tour": trace_commands(tour_db, tour_rec, TOUR_LINES)[-1]["steps"][-1]["s"],
         "parse": {"line": PARSE_LINE, "tokens": tokenize(PARSE_LINE), "out": handle_line(MiniRedis(), PARSE_LINE)},
         "result": trace_commands(result_db, result_rec, [line for line, _ in scenario]),
     }
@@ -176,9 +180,13 @@ def to_json(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
+def read_source(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as fh:
+        return fh.read()
+
+
 def render(tests):
-    with open(os.path.join(HERE, "guide_template.html"), encoding="utf-8") as fh:
-        template = fh.read()
+    template = read_source("guide_template.html").replace("/*SHOTS*/", read_source("guide_shots.js"))
     return template.replace("/*DATA*/{}", to_json(build())).replace("/*TESTS*/[]", to_json(tests))
 
 

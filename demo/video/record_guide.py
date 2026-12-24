@@ -1,6 +1,6 @@
 """guide.html을 영상(guide.mp4)으로 녹화한다. Playwright(Chromium)와 ffmpeg가 필요하다.
 
-    python3 demo/motion/record_guide.py
+    python3 demo/video/record_guide.py
 
 실시간으로 찍지 않고 프레임마다 시각을 지정해 그리므로 끊김이 없다.
 전체를 구간으로 나눠 동시에 녹화한 뒤 이어 붙인다.

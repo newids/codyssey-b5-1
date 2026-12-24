@@ -25,7 +25,7 @@ footer{padding:12px 24px 16px;display:grid;gap:10px}
 #time{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (max-width:760px){#track button{font-size:0}footer{padding:12px}}
+@media (max-width:1000px){#track button{font-size:0}footer{padding:12px}}
 :fullscreen footer{display:none}
 :fullscreen canvas{width:min(100vw,calc(100vh*16/9))}
 </style>
@@ -50,11 +50,11 @@ const ease=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,out=p=>1-Math.pow(1-p,4);
 const seg=(t,a,b,f=ease)=>f(clamp((t-a)/(b-a)));
 function mix(a,b,p){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),x=h(a),y=h(b);return'rgb('+x.map((v,i)=>Math.round(lerp(v,y[i],p)))+')'}
 function fade(a,fn){if(a<=.003)return;ctx.save();ctx.globalAlpha*=Math.min(1,a);fn();ctx.restore()}
-function box(x,y,w,h,r,fill,stroke,lw=2,dash){ctx.beginPath();ctx.roundRect(x,y,Math.max(0,w),Math.max(0,h),Math.min(r,Math.max(0,w)/2,Math.max(0,h)/2));if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}}
-function text(s,x,y,size,color=C.ink,o={}){ctx.font=(o.w||500)+' '+size+'px '+(o.mono?MONO:SANS);ctx.textAlign=o.a||'left';ctx.textBaseline=o.b||'middle';ctx.fillStyle=color;ctx.fillText(s,x,y)}
+function box(x,y,w,h,r,fill,stroke,lw=2,dash){w=Math.max(0,w);h=Math.max(0,h);r=Math.min(r,w/2,h/2);ctx.beginPath();if(CAM){trace(outline(x,y,w,h,r));ctx.closePath();const k=proj(x+w/2,y+h/2)[2];lw*=k;dash=dash&&dash.map(n=>n*k)}else ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}}
+function text(s,x,y,size,color=C.ink,o={}){ctx.font=(o.w||500)+' '+size+'px '+(o.mono?MONO:SANS);ctx.textAlign=o.a||'left';ctx.textBaseline=o.b||'middle';ctx.fillStyle=color;if(CAM)textOnPlane(s,x,y,o.a);else ctx.fillText(s,x,y)}
 function width(s,size,o={}){ctx.font=(o.w||500)+' '+size+'px '+(o.mono?MONO:SANS);return ctx.measureText(s).width}
-function line(x1,y1,x2,y2,color,lw=3,dash){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}
-function arrow(x1,y1,x2,y2,color,lw=3,s=11){const a=Math.atan2(y2-y1,x2-x1);line(x1,y1,x2-Math.cos(a)*s*.7,y2-Math.sin(a)*s*.7,color,lw);ctx.beginPath();ctx.moveTo(x2,y2);for(const d of[.5,-.5])ctx.lineTo(x2-Math.cos(a+d)*s*1.3,y2-Math.sin(a+d)*s*1.3);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+function line(x1,y1,x2,y2,color,lw=3,dash){if(CAM){[x1,y1]=proj(x1,y1);const q=proj(x2,y2);[x2,y2]=q;lw*=q[2]}ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}
+function arrow(x1,y1,x2,y2,color,lw=3,s=11){const a=Math.atan2(y2-y1,x2-x1);line(x1,y1,x2-Math.cos(a)*s*.7,y2-Math.sin(a)*s*.7,color,lw);const tip=[[x2,y2],...[.5,-.5].map(d=>[x2-Math.cos(a+d)*s*1.3,y2-Math.sin(a+d)*s*1.3])];ctx.beginPath();trace(CAM?tip.map(q=>proj(...q)):tip);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
 function check(x,y,r,p,color=C.white){if(p<=0)return;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x-r+r*.75*clamp(p*2),y+r*.7*clamp(p*2));if(p>.5)ctx.lineTo(lerp(x-r*.25,x+r,p*2-1),lerp(y+r*.7,y-r*.7,p*2-1));ctx.strokeStyle=color;ctx.lineWidth=r*.36;ctx.lineCap=ctx.lineJoin='round';ctx.stroke();ctx.lineCap='butt'}
 /** frames에서 지금 구간을 찾는다: 직전 상태, 현재 상태, 둘 사이 진행률 */
 function at(frames,t,dur=.5){let i=0;while(i+1<frames.length&&frames[i+1].t<=t)i++;const cur=frames[i],prev=frames[Math.max(0,i-1)],next=frames[i+1];const d=Math.min(dur,next?next.t-cur.t:dur);return{i,cur,prev,p:i?ease(clamp((t-cur.t)/d)):1,since:t-cur.t}}
@@ -79,20 +79,7 @@ function header(sc,t){const p=seg(t,.1,.8,out);ctx.save();ctx.beginPath();ctx.re
  text(sc.step,100,128,40,C.blue,{w:600});const x=100+width(sc.step,40,{w:600})+28;text(sc.title,x,124,64,C.ink,{w:700});
  text(sc.file,x+width(sc.title,64,{w:700})+32,130,30,C.mute,{mono:1});ctx.restore()}
 function captionAt(sc,t){let c=null;for(const x of sc.caps)if(x[0]<=t)c=x;return c}
-function caption(sc,t){const c=captionAt(sc,t);if(!c)return;const p=seg(t,c[0],c[0]+.45,out);fade(p*(1-seg(t,sc.dur-.4,sc.dur)),()=>text(c[1],100,994+(1-p)*18,38,C.ink,{w:500}))}
-
-/* ---------- Step 1. 이중 연결 리스트 ---------- */
-const LIST=DATA.list.map((f,i)=>({...f,t:[0,1.6,3,4.4,6.4,9][i]}));
-function listLayout(keys){const all=['head',...keys,'tail'],gap=262,x0=810-(all.length-1)*gap/2;return all.map((id,i)=>({id,x:x0+i*gap,y:540}))}
-function drawList(t){const f=at(LIST,t,.9),a=listLayout(f.prev.keys),b=listLayout(f.cur.keys),p=f.p;
- const links=(ls,al)=>fade(al*seg(t,.5,1),()=>{for(let i=0;i+1<ls.length;i++){const l=ls[i].x+104,r=ls[i+1].x-104;arrow(l,528,r,528,C.blue,4);arrow(r,554,l,554,C.blue,4)}});
- if(f.i)links(a,1-seg(p,0,.25));links(b,f.i?seg(p,.75,1):1);
- tween(a,b,p,n=>{const dummy=n.id==='head'||n.id==='tail',lift=f.cur.call.startsWith('move')&&n.id==='user:1';
-  fade(n.alpha*seg(t,.3,.8),()=>{box(n.x-96,n.y-50,192,100,14,n.gone?C.redT:dummy?C.bg:lift&&p<1?C.blue:C.white,n.gone?C.red:dummy?C.mute:C.blue,3,dummy?[8,7]:null);
-   text(n.id,n.x,n.y,dummy?28:32,n.gone?C.red:dummy?C.mute:lift&&p<1?C.white:C.ink,{mono:1,a:'center',w:600})})},{arc:300,lift:170});
- const cp=seg(t,f.cur.t,f.cur.t+.4,out);
- fade(cp,()=>{const w=width(f.cur.call,36,{mono:1,w:600})+64;box(810-w/2,300,w,76,38,C.tint);text(f.cur.call,810,338,36,C.deep,{mono:1,a:'center',w:600})});
- fade(seg(t,3,3.6),()=>{text('앞 = 최근에 쓴 키',b[1].x-96,660,28,C.mute);if(b.length>3)text('뒤 = 오래 안 쓴 키',b[b.length-2].x+96,660,28,C.mute,{a:'right'})})}
+function caption(sc,t){const c=captionAt(sc,t);if(!c)return;const p=seg(t,c[0],c[0]+.45,out);fade(p*(1-seg(t,sc.dur-.4,sc.dur)),()=>text(c[1],100,994+(1-p)*18,38,sc.light?C.white:C.ink,{w:500}))}
 
 /* ---------- Step 2. 해시맵 ---------- */
 const HK=DATA.hash.keys,HB=DATA.hash.bytes,HDROP=i=>i?8+(i-1)*.62:6.3,HGROW=13.2;
@@ -154,6 +141,11 @@ function memory(f,a){const s=f.cur.s,q=f.prev.s,max=s.max||0,x=PX,y=292,full=PW,
  box(x,y-10,full,44,10,C.white,C.line);const lay=st=>{let c=0;return st.mem.map(m=>{const r={id:m[0],n:m[1],x:x+c*scale,y:y-10,w:m[1]*scale};c+=m[1];return r})};
  tween(lay(q),lay(s),f.p,m=>fade(m.alpha,()=>{box(m.x+3,y-7,m.w-6,38,7,m.gone?C.redT:over?C.red:C.blue);text(m.id+' '+m.n,m.x+m.w/2,y+13,21,m.gone?C.red:C.white,{mono:1,a:'center',w:600})}));
  if(max){const lx=x+max*scale;line(lx,y-20,lx,y+44,over?C.red:C.ink,4)}})}
+/** 해시맵 엔트리, LRU 노드, 힙 기록 한 장씩. bad: 지울 대상, hot: 방금 쓴 것 */
+function entryCard(e,bad,hot){box(e.x,e.y,88,104,8,bad?C.redT:C.blue,bad?C.red:hot?C.deep:null,4);const c=bad?C.red:C.white;text(e.id,e.x+44,e.y+25,21,c,{mono:1,a:'center',w:600});text(e.v,e.x+44,e.y+54,20,c,{a:'center'});if(e.ex!=null){box(e.x+6,e.y+72,76,24,6,C.timeT);text('TTL',e.x+44,e.y+85,17,C.time,{mono:1,a:'center',w:600})}}
+function nodeCard(n,bad,hot){box(n.x,n.y,134,72,10,bad?C.redT:hot?C.blue:C.tint,bad?C.red:C.blue,3);text(n.id,n.x+67,n.y+37,26,bad?C.red:hot?C.white:C.ink,{mono:1,a:'center',w:600})}
+function recordCard(h,now){const left=Math.max(0,h.ex-now),stale=!h.live;box(h.x,h.y-8,232,82,10,stale?C.bg:C.timeT,stale?C.mute:C.time,3,stale?[8,6]:null);text(h.key,h.x+16,h.y+18,24,stale?C.mute:C.ink,{mono:1,w:600});text(left>0?left.toFixed(1)+'초':'만료',h.x+216,h.y+18,24,stale?C.mute:C.time,{a:'right',w:600});
+ if(stale)text('낡은 기록',h.x+16,h.y+50,22,C.mute);else{box(h.x+16,h.y+44,200,12,6,C.white);box(h.x+16,h.y+44,200*clamp(left/h.tot),12,6,C.time)}}
 /** 저장소 상태 하나를 그린다. 해시맵 엔트리에서 LRU 노드로 이어지는 점선이 O(1)의 비결이다. */
 function machine(run,t,o={}){const f=at(run.frames,t,.45),s=f.cur.s,q=f.prev.s,A=o.a??1,{op,k}=f.cur;memory(f,A);
  const shell=o.shell??1;for(const n of['hash','lru','heap']){if(shell===1){const p=PANEL[n];box(p.x,p.y,p.w,p.h,16,C.white,C.line)}panelTitle(n,A)}
@@ -164,15 +156,14 @@ function machine(run,t,o={}){const f=at(run.frames,t,.45),s=f.cur.s,q=f.prev.s,A
  for(const id in N)if(E[id]&&!N[id].gone&&!E[id].gone){const e=E[id],n=N[id];fade(Math.min(e.alpha,n.alpha),()=>{const x1=e.x+44,y1=e.y+104,x2=n.x+67,y2=n.y;ctx.beginPath();ctx.moveTo(x1,y1);ctx.bezierCurveTo(x1,y1+50,x2,y2-50,x2,y2);ctx.strokeStyle=C.blue;ctx.lineWidth=o.link?5:3;ctx.setLineDash([9,7]);ctx.lineDashOffset=o.link?-t*40:0;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0})}
  const order=lru(s),same=q.lru.join()===s.lru.join(),orderA=same?1:f.p;fade(orderA,()=>{for(let i=0;i+1<order.length;i++){arrow(order[i].x+136,order[i].y+26,order[i+1].x-2,order[i+1].y+26,C.blue,3,9);arrow(order[i+1].x-2,order[i].y+44,order[i].x+136,order[i].y+44,C.blue,3,9)}});
  const dead=id=>op==='over'&&id===k;
- for(const e of Object.values(E))fade(e.alpha,()=>{const r=e.gone||dead(e.id);box(e.x,e.y,88,104,8,r?C.redT:C.blue,r?C.red:hot(e.id)?C.deep:null,4);const c=r?C.red:C.white;text(e.id,e.x+44,e.y+25,21,c,{mono:1,a:'center',w:600});text(e.v,e.x+44,e.y+54,20,c,{a:'center'});if(e.ex!=null){box(e.x+6,e.y+72,76,24,6,C.timeT);text('TTL',e.x+44,e.y+85,17,C.time,{mono:1,a:'center',w:600})}});
- for(const n of Object.values(N))fade(n.alpha,()=>{const r=n.gone||dead(n.id);box(n.x,n.y,134,72,10,r?C.redT:hot(n.id)&&op==='lru'?C.blue:C.tint,r?C.red:C.blue,3);text(n.id,n.x+67,n.y+37,26,r?C.red:hot(n.id)&&op==='lru'?C.white:C.ink,{mono:1,a:'center',w:600})});
+ for(const e of Object.values(E))fade(e.alpha,()=>entryCard(e,e.gone||dead(e.id),hot(e.id)));
+ for(const n of Object.values(N))fade(n.alpha,()=>nodeCard(n,n.gone||dead(n.id),hot(n.id)&&op==='lru'));
  if(order.length)fade(q.lru.length?1:f.p,()=>text('최근',PX+122,PANEL.lru.y+116,22,C.mute));
  if(order.length>1)fade(orderA,()=>text(dead(k)?'제거 대상':'오래됨',order[order.length-1].x+134,PANEL.lru.y+116,22,dead(k)?C.red:C.mute,{a:'right'}));
  // 기다리는 동안에는 시계를 이어서 흐르게 한다
  const now=f.cur.wait?lerp(q.t,s.t,clamp(f.since/(f.cur.wait*.75))):s.t;
  const rec=st=>st.heap.map((h,i)=>({id:h[1]+h[0],key:h[1],ex:h[0],live:h[2],tot:h[3],...heapAt(i)}));
- tween(rec(q),rec(s),f.p,h=>fade(h.alpha,()=>{const left=Math.max(0,h.ex-now),stale=!h.live;box(h.x,h.y-8,232,82,10,stale?C.bg:C.timeT,stale?C.mute:C.time,3,stale?[8,6]:null);text(h.key,h.x+16,h.y+18,24,stale?C.mute:C.ink,{mono:1,w:600});text(left>0?left.toFixed(1)+'초':'만료',h.x+216,h.y+18,24,stale?C.mute:C.time,{a:'right',w:600});
-  if(stale)text('낡은 기록',h.x+16,h.y+50,22,C.mute);else{box(h.x+16,h.y+44,200,12,6,C.white);box(h.x+16,h.y+44,200*clamp(left/h.tot),12,6,C.time)}}));
+ tween(rec(q),rec(s),f.p,h=>fade(h.alpha,()=>recordCard(h,now)));
  if(!s.heap.length&&!q.heap.length)text('만료 시각이 정해진 키 없음',PX+122,PANEL.heap.y+72,24,C.mute)})}
 
 /* ---------- Step 4~6 ---------- */
@@ -184,20 +175,15 @@ const LRU=schedule(DATA.lru,[.9,2.3,4.4,6.4],[.4,.35,.3,.95]);
 const TTL=schedule(DATA.ttl,[.8,2.9,5,8.2,10.2,12.4,13.8],[.6,.5,.6,.6,.8,.6,.7]);
 
 /* ---------- Step 7. 입력 한 줄이 지나가는 길 ---------- */
-function drawParse(t){const P=DATA.parse,src=P.line,cw=36,x0=810-src.length*cw/2,head=seg(t,1,3.6,x=>x)*src.length;let q=false;
- [...src].forEach((ch,i)=>{const wasQ=q;if(ch==='"')q=!q;const inside=wasQ||q,x=x0+i*cw,on=i<head;if(inside&&on)box(x,268,cw,76,0,C.timeT);text(ch,x+cw/2,306,56,on?C.ink:C.mute,{mono:1,a:'center',w:600})});
+function drawParse(clock){const P=DATA.parse,src=P.line,typed=drawPill(clock,810,306,src),t=clock-PILL_TIME+.7,cw=36,x0=810-src.length*cw/2,head=seg(t,1,3.6,x=>x)*src.length;let q=false;
+ [...src].forEach((ch,i)=>{const wasQ=q;if(ch==='"')q=!q;const inside=wasQ||q,x=x0+i*cw,on=i<head;if(inside&&on)box(x,268,cw,76,0,C.timeT);if(i<typed)text(ch,x+cw/2,306,56,on?C.ink:C.mute,{mono:1,a:'center',w:600})});
+ if(typed<src.length&&clock>PILL_POP+.1)line(x0+typed*cw+3,274,x0+typed*cw+3,338,C.blue,5);
  if(head>0&&head<src.length)line(x0+head*cw,254,x0+head*cw,358,C.blue,5);
- const ends=[3,8,src.length],starts=[0,4,9],cx=[430,700,1080];P.tokens.forEach((k,i)=>{const s=1+2.6*ends[i]/src.length,p=seg(t,s,s+.6);if(p<=0)return;const w=width(k,40,{mono:1,w:600})+56,sx=x0+(starts[i]+ends[i])/2*cw;fade(p,()=>{const x=lerp(sx,cx[i],p),y=lerp(306,466,p);box(x-w/2,y-42,w,84,12,C.blue);text(k,x,y+2,40,C.white,{mono:1,a:'center',w:600})})});
+ const ends=[3,8,src.length],starts=[0,4,9],cx=[430,700,1080];P.tokens.forEach((k,i)=>{const s=1+2.6*ends[i]/src.length,p=seg(t,s,s+.6);if(p<=0)return;const w=width(k,40,{mono:1,w:600})+56,sx=x0+(starts[i]+ends[i])/2*cw;fade(p,()=>{const x=lerp(sx,cx[i],p),y=lerp(306,480,p);box(x-w/2,y-42,w,84,12,C.blue);text(k,x,y+2,40,C.white,{mono:1,a:'center',w:600})})});
  const st3=[['parser.py','토큰으로 나누기'],['commands.py','명령 찾기, 인자 검사'],['store.py','저장하고 결과 반환']],bx=i=>100+i*490;
  st3.forEach((b,i)=>fade(seg(t,4+i*.25,4.5+i*.25),()=>{const on=i===0?t<5.3:i===1?t>=5.3&&t<7.6:t>=7.6;box(bx(i),610,440,132,16,on?C.tint:C.white,on?C.blue:C.line,on?4:2);text(b[0],bx(i)+220,654,34,C.ink,{mono:1,a:'center',w:600});text(b[1],bx(i)+220,702,26,C.mute,{a:'center'});if(i)arrow(bx(i)-46,676,bx(i)-6,676,C.blue,5,14)}));
- fade(seg(t,5.3,5.6),()=>{const names=['GET','DEL','TTL','SET'],n=Math.min(3,Math.floor(clamp((t-5.4)/1.6)*4));names.forEach((m,i)=>{const x=590+i*113,h=i===n;box(x,772,101,56,10,h?(m==='SET'?C.blue:C.tint):C.white,h?C.blue:C.line);text(m,x+50,801,26,h&&m==='SET'?C.white:C.ink,{mono:1,a:'center',w:600})})});
+ fade(seg(t,5.3,5.6)*(1-seg(t,8,8.3)),()=>{const names=['GET','DEL','TTL','SET'],n=Math.min(3,Math.floor(clamp((t-5.4)/1.6)*4));names.forEach((m,i)=>{const x=590+i*113,h=i===n;box(x,772,101,56,10,h?(m==='SET'?C.blue:C.tint):C.white,h?C.blue:C.line);text(m,x+50,801,26,h&&m==='SET'?C.white:C.ink,{mono:1,a:'center',w:600})})});
  fade(seg(t,8.2,8.6),()=>{const p=seg(t,8.2,9.2),x=lerp(1300,320,p);box(x-90,772,180,76,12,C.ink);text(P.out,x,811,38,C.white,{mono:1,a:'center',w:600})})}
-
-/* ---------- Step 8. 테스트 ---------- */
-const TOTAL=TESTS.reduce((a,b)=>a+b[1],0),ROWS=Math.ceil(TESTS.length/2);
-function drawTests(t){let n=0,done=0;const pitch=Math.min(76,570/ROWS);TESTS.forEach(([name,c],i)=>{const x=100+Math.floor(i/ROWS)*720,y=262+(i%ROWS)*pitch;fade(seg(t,.4+(i%ROWS)*.05,.8+(i%ROWS)*.05),()=>{text(name.replace('test_',''),x,y,26,C.ink,{mono:1,w:500});
-  for(let j=0;j<c;j++){const p=seg(t,1.2+n/TOTAL*3.6,1.4+n/TOTAL*3.6,out);n++;if(p>=1)done++;const dx=x+302+(j%16)*24,dy=y-(c>16?12:0)+Math.floor(j/16)*24;ctx.beginPath();ctx.arc(dx,dy,p>0?7.5+(1-p)*5:7.5,0,7);ctx.fillStyle=p>0?C.blue:C.line;ctx.fill()}})});
- text('테스트 '+TOTAL+'개 중 '+done+'개 통과',100,888,46,done===TOTAL?C.blue:C.ink,{w:700})}
 
 /* ---------- 결과 ---------- */
 const RT=[.8,2,3.7,5.4,9.2,10.4,11.8,13.4,14.8,17.3,20,21.4,23,24.2];
@@ -205,37 +191,41 @@ const RESULT=schedule(DATA.result,RT,[.4,.22,.22,.36,.3,.3,.4,.3,.3,.4,.3,.3,.3,
 const REAL=RESULT.term.filter(c=>!c.wait);
 function drawResult(t){terminal(RESULT,t,{match:1});machine(RESULT,t);const n=REAL.filter(c=>t>=c.done).length;fade(seg(t,.4,.9),()=>{const s='가이드 출력과 일치 '+n+' / '+REAL.length,w=width(s,28,{w:600})+48;box(1830-w,96,w,60,30,n===REAL.length?C.blue:C.white,C.blue);text(s,1830-w/2,127,28,n===REAL.length?C.white:C.blue,{a:'center',w:600})})}
 
+/*SHOTS*/
 /* ---------- 처음과 끝 ---------- */
 function drawIntro(t){ctx.fillStyle=C.blue;ctx.fillRect(0,0,W,H);const o=seg(t,4.6,5.3);
  fade(1-o,()=>{const rows=[['SET user:1 "Alice"',.7,'OK'],['GET user:1',2.4,'"Alice"']];rows.forEach(([c,s,r],i)=>{const y=400+i*200,n=Math.floor(c.length*clamp((t-s)/.9));if(t<s-.4)return;text('mini-redis>',220,y,60,C.pale,{mono:1});const x=220+width('mini-redis> ',60,{mono:1});text(c.slice(0,n),x,y,60,C.white,{mono:1,w:600});if(n<c.length)box(x+width(c.slice(0,n),60,{mono:1,w:600})+4,y-34,28,68,3,C.white);fade(seg(t,s+1.1,s+1.3),()=>text(r,220,y+88,60,C.white,{mono:1,w:600}))})});
- const p=seg(t,5,5.8,out);fade(p,()=>{ctx.save();ctx.translate(0,(1-p)*40);text('작은 Redis를',100,430,120,C.white,{w:700});text('아래부터 쌓습니다',100,580,120,C.white,{w:700});ctx.restore()});
- fade(seg(t,6.1,6.5),()=>text('가이드 8단계의 과정과 결과',104,710,42,C.pale));
- fade(seg(t,5.3,5.9),()=>tower([],-1,t,{dark:1}))}
-function drawEnd(t){ctx.fillStyle=C.blue;ctx.fillRect(0,0,W,H);const p=seg(t,.3,1.1,out);fade(p,()=>{ctx.save();ctx.translate(0,(1-p)*40);text('작은 Redis가',100,330,120,C.white,{w:700});text('완성됐습니다',100,480,120,C.white,{w:700});ctx.restore()});
- [['테스트',TOTAL+'개 모두 통과'],['가이드 시나리오',REAL.length+'개 명령 출력 일치'],['직접 실행','python3 main.py']].forEach((r,i)=>fade(seg(t,1.2+i*.35,1.7+i*.35),()=>{text(r[0],104,650+i*76,38,C.pale);text(r[1],430,650+i*76,42,C.white,{w:600,mono:i===2})}));
+ if(t>4.8)drawHeadline(t);
+ fade(seg(t,TYPE.e+.25,TYPE.e+.65),()=>text('가이드 8단계의 과정과 결과',104,710,42,C.pale));
+ fade(seg(t,TYPE.e-.2,TYPE.e+.4),()=>tower([],-1,t,{dark:1}))}
+function drawEnd(t){ctx.fillStyle=C.blue;ctx.fillRect(0,0,W,H);fade(seg(t,.5,1),()=>{text('직접 만든',100,350,110,C.white,{w:700});wordRoll(t,100+width('직접 만든 ',110,{w:700}),350,110)});
+ [['테스트',TOTAL+'개 모두 통과'],['가이드 시나리오',REAL.length+'개 명령 출력 일치'],['직접 실행','python3 main.py']].forEach((r,i)=>fade(seg(t,4.4+i*.3,4.9+i*.3),()=>{text(r[0],104,690+i*76,38,C.pale);text(r[1],430,690+i*76,42,C.white,{w:600,mono:i===2})}));
  for(let i=0;i<5;i++){const s=slot(i),q=seg(t,.2+i*.12,.7+i*.12,out);fade(q,()=>{box(s.x,s.y-(1-q)*60,s.w,s.h,12,C.white);text(PARTS[i],s.cx,s.cy-(1-q)*60,26,C.blue,{a:'center',w:600})})}}
 
 const TH=1/3;
-const step=(i,sc)=>({...sc,draw(t){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);const end=sc.dur-1,f=sc.fill(seg(t,end+.55,sc.dur));tower(f,sc.active,t,{checks:sc.checks?seg(t,5,6.2):0});header(sc,t);
+const step=(i,sc)=>({...sc,draw(t){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);const end=sc.dur-1,f=sc.fill(seg(t,end+.55,sc.dur));tower(f,sc.active,t,{checks:sc.checks?seg(t,LAST_CUE+.3,LAST_CUE+1.3):0});header(sc,t);
  if(sc.dock!=null)dock(seg(t,end,end+.85),sc.dock,()=>sc.body(t));else fade((sc.soft?seg(t,.1,.6):1)*(1-(sc.stay?0:seg(t,sc.dur-.4,sc.dur))),()=>sc.body(t));caption(sc,t)}});
 const SCENES=[
-{name:'소개',dur:8.6,draw:drawIntro,caps:[[0,'가이드 8단계를 따라 작은 Redis를 아래부터 쌓습니다.']]},
-step(1,{name:'Step 1',step:'Step 1',title:'이중 연결 리스트',file:'linked_list.py',dur:12.6,active:0,dock:0,fill:p=>[p],body:drawList,caps:[[.6,'양 끝에 빈 노드를 두면 빈 리스트를 따로 처리하지 않아도 됩니다.'],[3,'새 키는 항상 맨 앞에 넣습니다.'],[6.4,'다시 쓴 키는 앞뒤 연결만 바꿔 맨 앞으로 옮깁니다. O(1)입니다.'],[9,'자리가 모자라면 맨 뒤, 가장 오래 안 쓴 키를 뺍니다.']]}),
+{name:'소개',dur:10.4,draw:drawIntro,caps:[[0,'가이드 8단계를 따라 작은 Redis를 아래부터 쌓습니다.']]},
+step(1,{wipe:1,name:'Step 1',step:'Step 1',title:'이중 연결 리스트',file:'linked_list.py',dur:12.6,active:0,dock:0,fill:p=>[p],body:drawList,caps:[[.6,'양 끝에 빈 노드를 두면 빈 리스트를 따로 처리하지 않아도 됩니다.'],[3,'새 키는 항상 맨 앞에 넣습니다.'],[6.4,'다시 쓴 키는 앞뒤 연결만 바꿔 맨 앞으로 옮깁니다. O(1)입니다.'],[9,'자리가 모자라면 맨 뒤, 가장 오래 안 쓴 키를 뺍니다.']]}),
 step(2,{name:'Step 2',step:'Step 2',title:'해시맵',file:'hash_map.py',dur:19,active:1,dock:1,fill:p=>[1,p],body:drawHash,caps:[[.6,'키를 한 바이트씩 섞어 숫자 하나로 만듭니다.'],[4.4,'버킷 수로 나눈 나머지가 키의 자리입니다.'],[7.7,'키를 계속 넣으며 버킷이 얼마나 찼는지 봅니다.'],[11.6,'7번째 키에서 0.875가 되어 기준 0.75를 넘었습니다.'],[13.2,'버킷을 2배로 늘리고 모든 키의 자리를 다시 계산합니다.']]}),
 step(3,{name:'Step 3',step:'Step 3',title:'최소 힙',file:'min_heap.py',dur:14.8,active:2,dock:2,fill:p=>[1,1,p],body:drawHeap,caps:[[.6,'새 값은 배열 맨 끝에 넣습니다.'],[2.8,'부모보다 작으면 자리를 바꿔 위로 올립니다.'],[6.6,'8초는 두 번 올라가 맨 위에 도착합니다.'],[10.8,'맨 위를 꺼내면 맨 끝 값이 그 자리로 옵니다.'],[12,'더 작은 자식과 바꾸면 다시 가장 작은 값이 맨 위입니다.']]}),
 step(4,{name:'Step 4',step:'Step 4',title:'저장소 엔진',file:'store.py',dur:14.2,active:3,fill:p=>[1,1,1,p*TH],body:drawEngine,caps:[[.6,'세 부품을 꺼내 하나로 조립합니다.'],[4.6,'해시맵 엔트리는 값과 함께 LRU 노드의 위치를 기억합니다.'],[8,'점선이 그 연결입니다. 키를 찾으면 노드도 바로 찾습니다.'],[10.8,'그래서 GET은 노드를 곧바로 맨 앞으로 옮깁니다.']]}),
 step(5,{name:'Step 5',step:'Step 5',title:'LRU 자동 제거',file:'store.py',dur:16.6,active:3,soft:1,stay:1,fill:p=>[1,1,1,TH+p*TH],body(t){terminal(LRU,t);machine(LRU,t)},caps:[[.6,'메모리 한도를 30바이트로 정합니다.'],[2.3,'키와 값의 바이트 수를 더해 사용량을 셉니다. 11, 그다음 20.'],[6.4,'Charlie를 저장하면 33바이트가 되어 한도를 넘습니다.'],[10.6,'맨 뒤의 user:1을 해시맵, LRU, 메모리에서 함께 지웁니다.'],[14.1,'22바이트로 돌아왔습니다. 가이드의 계산과 같습니다.']]}),
 step(6,{name:'Step 6',step:'Step 6',title:'TTL 만료',file:'store.py',dur:19.4,active:3,stay:0,fill:p=>[1,1,1,2*TH+p*TH],body(t){terminal(TTL,t);machine(TTL,t)},caps:[[.6,'만료 시각은 엔트리와 힙 두 곳에 적습니다.'],[5,'덮어쓰면 TTL이 사라집니다. 힙에는 낡은 기록이 남습니다.'],[8.2,'시간이 지나도 키는 다음 명령이 올 때까지 그대로입니다.'],[10.2,'엔트리의 만료 시각과 다른 낡은 기록은 버리고 키는 남깁니다.'],[13.8,'user:2는 만료 시각이 같으므로 실제로 지웁니다.']]}),
-step(7,{name:'Step 7',step:'Step 7',title:'명령 처리',file:'parser.py, commands.py',dur:12.4,active:4,dock:4,fill:p=>[1,1,1,1,p],body:drawParse,caps:[[.6,'공백으로 나누되, 큰따옴표 안의 공백은 그대로 둡니다.'],[4,'나눈 토큰이 명령 처리로 넘어갑니다.'],[5.3,'dict를 쓸 수 없으므로 if/elif로 명령을 찾습니다.'],[8,'저장소가 일을 마치면 결과를 출력합니다.']]}),
-step(8,{name:'Step 8',step:'Step 8',title:'테스트',file:'tests/',dur:9.6,active:-1,checks:1,soft:1,fill:()=>[1,1,1,1,1],body:drawTests,caps:[[.6,'층마다 테스트로 확인합니다.'],[3.4,'TTL은 가짜 시계로 시간을 넘겨 기다리지 않고 확인합니다.'],[6.2,'모든 층이 통과했습니다. 이제 실행합니다.']]}),
+{name:'둘러보기',wipe:1,light:1,dur:13.4,draw(t){drawTour(t);caption(this,t)},caps:[[.4,'완성한 저장소 안을 가까이에서 봅니다.'],[2.6,'해시맵은 키로 값을 바로 찾습니다.'],[5,'LRU 리스트는 키를 쓴 순서대로 놓습니다.'],[7.6,'힙은 가장 먼저 만료될 키를 맨 앞에 둡니다.'],[10.4,'값, 쓴 순서, 만료 시각을 세 구조가 나눠 맡습니다.']]},
+step(7,{name:'Step 7',step:'Step 7',title:'명령 처리',file:'parser.py, commands.py',wipe:1,dur:14.3,active:4,dock:4,fill:p=>[1,1,1,1,p],body:drawParse,caps:[[.6,'공백으로 나누되, 큰따옴표 안의 공백은 그대로 둡니다.'],[5.9,'나눈 토큰이 명령 처리로 넘어갑니다.'],[7.2,'dict를 쓸 수 없으므로 if/elif로 명령을 찾습니다.'],[9.9,'저장소가 일을 마치면 결과를 출력합니다.']]}),
+{name:'연결',dur:8.6,draw(t){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);header({step:'연결',title:'하나의 Mini Redis',file:'main.py'},t);fade(1-seg(t,8.2,8.6),()=>drawHub(t));caption(this,t)},caps:[[.4,'지금까지 만든 부품은 다섯 개입니다.'],[JOIN,'다섯 부품이 이어져 하나의 프로그램이 됩니다.']]},
+step(8,{name:'Step 8',step:'Step 8',title:'테스트',file:'tests/',dur:10.2,active:-1,checks:1,soft:1,fill:()=>[1,1,1,1,1],body:drawTests,caps:[[.6,'층마다 테스트로 확인합니다.'],[3.4,'TTL은 가짜 시계로 시간을 넘겨 기다리지 않고 확인합니다.'],[6.2,'모든 층이 통과했습니다. 이제 실행합니다.']]}),
 step(9,{name:'결과',step:'결과',title:'가이드 시나리오 실행',file:'main.py',dur:27.6,active:-1,soft:1,stay:1,fill:()=>[1,1,1,1,1],body:drawResult,caps:[[.6,'가이드 5장의 명령을 순서대로 입력합니다.'],[5.4,'세 번째 키를 저장하자 user:1이 제거됩니다.'],[9.2,'제거된 키를 조회하면 (nil)이 나옵니다.'],[10.4,'사용량 22, 제거한 키 1개입니다.'],[11.8,'user:2에 3초 만료를 겁니다.'],[17.3,'3초 뒤 user:2는 사라지고 TTL은 -2가 됩니다.'],[21.4,'한도보다 큰 값과 없는 명령은 에러로 막습니다.'],[24.6,'모든 출력이 가이드와 같습니다.']]}),
-{name:'완성',dur:7,draw:drawEnd,caps:[[0,'작은 Redis가 완성됐습니다.']]}];
+{name:'요약',dur:8.8,draw:drawRelay,caps:VERBS.map((v,i)=>[CUT[i],'작은 Redis는 '+v+'. '+NOTES[i]])},
+{name:'완성',wipe:1,dur:9,draw:drawEnd,caps:[[0,'작은 Redis가 완성됐습니다.']]}];
 let acc=0;for(const s of SCENES){s.at=acc;acc+=s.dur}
 const DURATION=acc,WIPE=.7;
 const sceneAt=t=>{let i=0;while(i+1<SCENES.length&&SCENES[i+1].at<=t)i++;return i};
 function render(t){t=Math.max(0,Math.min(DURATION-1e-4,t));const i=sceneAt(t),s=SCENES[i],l=t-s.at;ctx.save();s.draw(l);
- // 파란 화면과 밝은 화면이 만나는 두 곳만 화면을 밀어 넘긴다
- if((i===1||i===SCENES.length-1)&&l<WIPE){const p=ease(l/WIPE),prev=SCENES[i-1];ctx.beginPath();ctx.rect(0,0,W,H*(1-p));ctx.clip();prev.draw(prev.dur-1e-4)}
+ // 파란 화면과 밝은 화면이 만나는 곳만 화면을 밀어 넘긴다
+ if(s.wipe&&l<WIPE){const p=ease(l/WIPE),prev=SCENES[i-1];ctx.beginPath();ctx.rect(0,0,W,H*(1-p));ctx.clip();prev.draw(prev.dur-1e-4)}
  ctx.restore()}
 
 /* ---------- 재생 ---------- */
@@ -254,7 +244,7 @@ bars.forEach((b,i)=>b.onclick=()=>go(SCENES[i].at));
 $('play').onclick=()=>toggle();cv.onclick=()=>toggle();$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);$('full').onclick=full;
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}else if(e.key==='ArrowLeft')jump(-1);else if(e.key==='ArrowRight')jump(1)});
 /** 캔버스는 글꼴을 스스로 불러오지 않으므로 화면에 쓰는 글자를 모두 미리 불러온다 */
-const GLYPHS=[...new Set(document.scripts[0].textContent)].join('');
+const GLYPHS=[...new Set(document.scripts[0].textContent+DRAFT.join('')+FINAL.join(''))].join('');
 const fontsReady=Promise.race([Promise.all([400,500,600,700].map(w=>document.fonts.load(w+' 40px "IBM Plex Sans KR"',GLYPHS)).concat([400,500,600].map(w=>document.fonts.load(w+' 40px "IBM Plex Mono"',GLYPHS)))).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
 window.film={duration:DURATION,scenes:SCENES,render,ready:fontsReady,width};
 show();fontsReady.then(()=>{show();if(!/still/.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)toggle(true)});
