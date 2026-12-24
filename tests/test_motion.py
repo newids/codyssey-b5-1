@@ -1,4 +1,4 @@
-"""시연 모션 그래픽(demo/motion)이 실제 엔진 동작과 같은 내용을 보여 주는지 확인한다."""
+"""시연 모션 그래픽(demo/player)이 실제 엔진 동작과 같은 내용을 보여 주는지 확인한다."""
 
 import contextlib
 import io
@@ -7,7 +7,7 @@ import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "demo", "motion"))
+sys.path.insert(0, os.path.join(ROOT, "demo", "player"))
 sys.path.insert(0, os.path.join(ROOT, "demo"))
 
 import bonus_demo  # noqa: E402
@@ -86,9 +86,9 @@ class MotionTest(unittest.TestCase):
 
     def test_generated_html_is_up_to_date(self):
         """엔진, 시나리오, 템플릿을 고쳤다면 build_motion.py를 다시 실행해야 한다."""
-        path = os.path.join(ROOT, "demo", "motion", "index.html")
+        path = os.path.join(ROOT, "demo", "player", "index.html")
         with open(path, encoding="utf-8") as fh:
-            self.assertTrue(fh.read() == build_motion.render(), "python3 demo/motion/build_motion.py 를 다시 실행하세요")
+            self.assertTrue(fh.read() == build_motion.render(), "python3 demo/player/build_motion.py 를 다시 실행하세요")
 
 
 if __name__ == "__main__":

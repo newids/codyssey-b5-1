@@ -209,7 +209,7 @@ mini-redis> SET big "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"   # 3+36 = 39 > 30
 
 **보여줄 코드**: `hash_map.py`의 `put` 끝부분, `_resize`
 
-**보여줄 시연**: `python3 demo/run_demo.py`의 마지막 2-4 부분. 7번째 키를 넣기 전후의 버킷 수와 키 위치를 출력합니다. 재생기(`demo/motion/index.html`)의 2-4에서는 키를 옮기는 과정을 한 단계씩 볼 수 있습니다.
+**보여줄 시연**: `python3 demo/run_demo.py`의 마지막 2-4 부분. 7번째 키를 넣기 전후의 버킷 수와 키 위치를 출력합니다. 재생기(`demo/player/index.html`)의 2-4에서는 키를 옮기는 과정을 한 단계씩 볼 수 있습니다.
 
 ---
 

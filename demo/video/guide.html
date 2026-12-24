@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Mini Redis 만들기: 가이드 모션 그래픽</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--blue:#1240e0;--ink:#0b1020;--mute:#525c7a;--line:#c3cdf2;
+--sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;grid-template-rows:1fr auto;background:#fff;color:var(--ink);font:16px/1.5 var(--sans);word-break:keep-all}
+#screen{display:grid;place-items:center;background:#eef2ff;overflow:hidden}
+canvas{display:block;width:min(100vw,calc((100vh - 132px)*16/9));aspect-ratio:16/9;cursor:pointer}
+footer{padding:12px 24px 16px;display:grid;gap:10px}
+#track{display:flex;gap:6px}
+#track button{flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;background:none;font:600 14px/1.4 var(--sans);color:var(--mute);cursor:pointer}
+#track i{display:block;height:8px;margin-bottom:6px;border-radius:4px;background:var(--line);overflow:hidden}
+#track b{display:block;height:100%;width:0;background:var(--blue)}
+#track [aria-current=true]{color:var(--ink)}
+#keys{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#keys button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:600 15px var(--sans);cursor:pointer}
+#keys button:hover{background:#eef2ff}
+#keys #play{min-width:104px;background:var(--blue);border-color:var(--blue);color:#fff}
+#time{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:1000px){#track button{font-size:0}footer{padding:12px}}
+:fullscreen footer{display:none}
+:fullscreen canvas{width:min(100vw,calc(100vh*16/9))}
+</style>
+</head>
+<body>
+<h1 class="sr">Mini Redis 만들기: 가이드 모션 그래픽</h1>
+<div id="screen"><canvas id="c" width="1920" height="1080" role="img" aria-label="가이드의 Step 1부터 8까지 Mini Redis를 만들고 실행하는 과정을 보여 주는 영상"></canvas></div>
+<footer>
+<nav id="track" aria-label="장면 이동"></nav>
+<div id="keys"><button id="play">재생</button><button id="prev">이전 장면</button><button id="next">다음 장면</button><button id="full">전체 화면</button><span id="time"></span></div>
+</footer>
+<p id="live" class="sr" aria-live="polite"></p>
+<script>
+const DATA={"list":[{"call":"DoublyLinkedList()","keys":[]},{"call":"insert_front(\"user:1\")","keys":["user:1"]},{"call":"insert_front(\"user:2\")","keys":["user:2","user:1"]},{"call":"insert_front(\"user:3\")","keys":["user:3","user:2","user:1"]},{"call":"move_to_front(node)","keys":["user:1","user:3","user:2"]},{"call":"remove_back()","keys":["user:1","user:3"]}],"hash":{"bytes":[{"ch":"u","byte":117,"h":4027333648},{"ch":"s","byte":115,"h":1178800089},{"ch":"e","byte":101,"h":1469170932},{"ch":"r","byte":114,"h":1618501362},{"ch":":","byte":58,"h":2776446168},{"ch":"1","byte":49,"h":1830439627}],"keys":[{"key":"user:1","from":3,"to":11},{"key":"user:2","from":6,"to":14},{"key":"user:3","from":1,"to":1},{"key":"user:4","from":4,"to":4},{"key":"user:5","from":7,"to":7},{"key":"user:6","from":2,"to":10},{"key":"user:7","from":5,"to":13}],"before":8,"after":16},"heap":[{"op":"start","items":[]},{"op":"push","items":[[30,"user:1"]]},{"op":"push","items":[[30,"user:1"],[12,"user:2"]]},{"op":"swap","items":[[12,"user:2"],[30,"user:1"]]},{"op":"push","items":[[12,"user:2"],[30,"user:1"],[45,"user:3"]]},{"op":"push","items":[[12,"user:2"],[30,"user:1"],[45,"user:3"],[8,"user:4"]]},{"op":"swap","items":[[12,"user:2"],[8,"user:4"],[45,"user:3"],[30,"user:1"]]},{"op":"swap","items":[[8,"user:4"],[12,"user:2"],[45,"user:3"],[30,"user:1"]]},{"op":"pop","items":[[30,"user:1"],[12,"user:2"],[45,"user:3"]]},{"op":"swap","items":[[12,"user:2"],[30,"user:1"],[45,"user:3"]]}],"engine":[{"line":"SET user:1 \"Alice\"","out":"OK","steps":[{"op":"find","k":"user:1","s":{"b":[[],[],[],[],[],[],[],[]],"lru":[],"heap":[],"mem":[],"used":0,"max":0,"ev":0,"t":0.15},"bucket":3},{"op":"link","k":"user:1","s":{"b":[[],[],[],[],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[],"used":0,"max":0,"ev":0,"t":0.15}},{"op":"put","k":"user:1","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[],"used":0,"max":0,"ev":0,"t":0.15}},{"op":"mem","k":"user:1","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":0,"ev":0,"t":0.15}}]},{"line":"SET user:2 \"Bob\"","out":"OK","steps":[{"op":"find","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":0,"ev":0,"t":0.3},"bucket":6},{"op":"link","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":0,"ev":0,"t":0.3}},{"op":"put","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":0,"ev":0,"t":0.3}},{"op":"mem","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":0,"ev":0,"t":0.3}}]},{"line":"GET user:1","out":"\"Alice\"","steps":[{"op":"find","k":"user:1","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":0,"ev":0,"t":0.45},"bucket":3},{"op":"lru","k":"user:1","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:1","user:2"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":0,"ev":0,"t":0.45}}]}],"lru":[{"line":"CONFIG SET maxmemory 30","out":"OK","steps":[{"op":"out","k":null,"s":{"b":[[],[],[],[],[],[],[],[]],"lru":[],"heap":[],"mem":[],"used":0,"max":30,"ev":0,"t":0.15}}]},{"line":"SET user:1 \"Alice\"","out":"OK","steps":[{"op":"find","k":"user:1","s":{"b":[[],[],[],[],[],[],[],[]],"lru":[],"heap":[],"mem":[],"used":0,"max":30,"ev":0,"t":0.3},"bucket":3},{"op":"link","k":"user:1","s":{"b":[[],[],[],[],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[],"used":0,"max":30,"ev":0,"t":0.3}},{"op":"put","k":"user:1","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[],"used":0,"max":30,"ev":0,"t":0.3}},{"op":"mem","k":"user:1","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":30,"ev":0,"t":0.3}}]},{"line":"SET user:2 \"Bob\"","out":"OK","steps":[{"op":"find","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":30,"ev":0,"t":0.45},"bucket":6},{"op":"link","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":30,"ev":0,"t":0.45}},{"op":"put","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":30,"ev":0,"t":0.45}},{"op":"mem","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":30,"ev":0,"t":0.45}}]},{"line":"SET user:3 \"Charlie\"","out":"OK","steps":[{"op":"find","k":"user:3","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":30,"ev":0,"t":0.6},"bucket":1},{"op":"link","k":"user:3","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":30,"ev":0,"t":0.6}},{"op":"put","k":"user:3","s":{"b":[[],[["user:3","Charlie",null]],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":30,"ev":0,"t":0.6}},{"op":"mem","k":"user:3","s":{"b":[[],[["user:3","Charlie",null]],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9],["user:3",13]],"used":33,"max":30,"ev":0,"t":0.6}},{"op":"over","k":"user:1","s":{"b":[[],[["user:3","Charlie",null]],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9],["user:3",13]],"used":33,"max":30,"ev":0,"t":0.6}},{"op":"remove","k":"user:1","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9],["user:3",13]],"used":33,"max":30,"ev":0,"t":0.6}},{"op":"remove","k":"user:1","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:1",11],["user:2",9],["user:3",13]],"used":33,"max":30,"ev":0,"t":0.6}},{"op":"mem","k":"user:1","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":0,"t":0.6}},{"op":"evict","k":null,"s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":0.6}}]}],"ttl":[{"line":"EXPIRE user:3 2","out":"(integer) 1","steps":[{"op":"find","k":"user:3","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":0.75},"bucket":1},{"op":"ttl","k":"user:3","s":{"b":[[],[["user:3","Charlie",2.75]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[[2.75,"user:3",true,2]],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":0.75}}]},{"line":"EXPIRE user:2 3","out":"(integer) 1","steps":[{"op":"ttl","k":"user:3","s":{"b":[[],[["user:3","Charlie",2.75]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[[2.75,"user:3",true,2]],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":0.9}},{"op":"find","k":"user:2","s":{"b":[[],[["user:3","Charlie",2.75]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[[2.75,"user:3",true,2]],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":0.9},"bucket":6},{"op":"ttl","k":"user:2","s":{"b":[[],[["user:3","Charlie",2.75]],[],[],[],[],[["user:2","Bob",3.9]],[]],"lru":["user:3","user:2"],"heap":[[2.75,"user:3",true,2],[3.9,"user:2",true,3]],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":0.9}}]},{"line":"SET user:3 \"Choi\"","out":"OK","steps":[{"op":"find","k":"user:3","s":{"b":[[],[["user:3","Charlie",2.75]],[],[],[],[],[["user:2","Bob",3.9]],[]],"lru":["user:3","user:2"],"heap":[[2.75,"user:3",true,2],[3.9,"user:2",true,3]],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":1.05},"bucket":1},{"op":"mem","k":"user:3","s":{"b":[[],[["user:3","Charlie",2.75]],[],[],[],[],[["user:2","Bob",3.9]],[]],"lru":["user:3","user:2"],"heap":[[2.75,"user:3",true,2],[3.9,"user:2",true,3]],"mem":[["user:2",9]],"used":9,"max":30,"ev":1,"t":1.05}},{"op":"ttl","k":"user:3","s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[["user:2","Bob",3.9]],[]],"lru":["user:3","user:2"],"heap":[[2.75,"user:3",false,2],[3.9,"user:2",true,3]],"mem":[["user:2",9]],"used":9,"max":30,"ev":1,"t":1.05}},{"op":"mem","k":"user:3","s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[["user:2","Bob",3.9]],[]],"lru":["user:3","user:2"],"heap":[[2.75,"user:3",false,2],[3.9,"user:2",true,3]],"mem":[["user:2",9],["user:3",10]],"used":19,"max":30,"ev":1,"t":1.05}}]},{"line":"@sleep 2","out":"","steps":[{"op":"wait","k":null,"s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[["user:2","Bob",3.9]],[]],"lru":["user:3","user:2"],"heap":[[2.75,"user:3",false,2],[3.9,"user:2",true,3]],"mem":[["user:2",9],["user:3",10]],"used":19,"max":30,"ev":1,"t":3.05}}]},{"line":"DBSIZE","out":"(integer) 2","steps":[{"op":"ttl","k":"user:3","s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[["user:2","Bob",3.9]],[]],"lru":["user:3","user:2"],"heap":[[3.9,"user:2",true,3]],"mem":[["user:2",9],["user:3",10]],"used":19,"max":30,"ev":1,"t":3.2}}]},{"line":"@sleep 1","out":"","steps":[{"op":"wait","k":null,"s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[["user:2","Bob",3.9]],[]],"lru":["user:3","user:2"],"heap":[[3.9,"user:2",true,3]],"mem":[["user:2",9],["user:3",10]],"used":19,"max":30,"ev":1,"t":4.2}}]},{"line":"GET user:2","out":"(nil)","steps":[{"op":"ttl","k":"user:2","s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[["user:2","Bob",3.9]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",10]],"used":19,"max":30,"ev":1,"t":4.35}},{"op":"remove","k":"user:2","s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",10]],"used":19,"max":30,"ev":1,"t":4.35}},{"op":"remove","k":"user:2","s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:2",9],["user:3",10]],"used":19,"max":30,"ev":1,"t":4.35}},{"op":"mem","k":"user:2","s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:3",10]],"used":10,"max":30,"ev":1,"t":4.35}},{"op":"find","k":"user:2","s":{"b":[[],[["user:3","Choi",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:3",10]],"used":10,"max":30,"ev":1,"t":4.35},"bucket":6}]}],"tour":{"b":[[],[["user:3","Charlie",12.9]],[],[["user:1","Alice",30.75]],[["user:4","Dana",null]],[],[["user:2","Bob",46.05]],[]],"lru":["user:4","user:3","user:2","user:1"],"heap":[[12.9,"user:3",true,12],[30.75,"user:1",true,30],[46.05,"user:2",true,45]],"mem":[["user:1",11],["user:2",9],["user:3",13],["user:4",10]],"used":43,"max":0,"ev":0,"t":1.05},"parse":{"line":"SET name \"Kim Coding\"","tokens":["SET","name","Kim Coding"],"out":"OK"},"result":[{"line":"CONFIG SET maxmemory 30","out":"OK","steps":[{"op":"out","k":null,"s":{"b":[[],[],[],[],[],[],[],[]],"lru":[],"heap":[],"mem":[],"used":0,"max":30,"ev":0,"t":0.15}}]},{"line":"SET user:1 \"Alice\"","out":"OK","steps":[{"op":"find","k":"user:1","s":{"b":[[],[],[],[],[],[],[],[]],"lru":[],"heap":[],"mem":[],"used":0,"max":30,"ev":0,"t":0.3},"bucket":3},{"op":"link","k":"user:1","s":{"b":[[],[],[],[],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[],"used":0,"max":30,"ev":0,"t":0.3}},{"op":"put","k":"user:1","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[],"used":0,"max":30,"ev":0,"t":0.3}},{"op":"mem","k":"user:1","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":30,"ev":0,"t":0.3}}]},{"line":"SET user:2 \"Bob\"","out":"OK","steps":[{"op":"find","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":30,"ev":0,"t":0.45},"bucket":6},{"op":"link","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":30,"ev":0,"t":0.45}},{"op":"put","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11]],"used":11,"max":30,"ev":0,"t":0.45}},{"op":"mem","k":"user:2","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":30,"ev":0,"t":0.45}}]},{"line":"SET user:3 \"Charlie\"","out":"OK","steps":[{"op":"find","k":"user:3","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":30,"ev":0,"t":0.6},"bucket":1},{"op":"link","k":"user:3","s":{"b":[[],[],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":30,"ev":0,"t":0.6}},{"op":"put","k":"user:3","s":{"b":[[],[["user:3","Charlie",null]],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9]],"used":20,"max":30,"ev":0,"t":0.6}},{"op":"mem","k":"user:3","s":{"b":[[],[["user:3","Charlie",null]],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9],["user:3",13]],"used":33,"max":30,"ev":0,"t":0.6}},{"op":"over","k":"user:1","s":{"b":[[],[["user:3","Charlie",null]],[],[["user:1","Alice",null]],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9],["user:3",13]],"used":33,"max":30,"ev":0,"t":0.6}},{"op":"remove","k":"user:1","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2","user:1"],"heap":[],"mem":[["user:1",11],["user:2",9],["user:3",13]],"used":33,"max":30,"ev":0,"t":0.6}},{"op":"remove","k":"user:1","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:1",11],["user:2",9],["user:3",13]],"used":33,"max":30,"ev":0,"t":0.6}},{"op":"mem","k":"user:1","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":0,"t":0.6}},{"op":"evict","k":null,"s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":0.6}}]},{"line":"GET user:1","out":"(nil)","steps":[{"op":"find","k":"user:1","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":0.75},"bucket":3}]},{"line":"INFO memory","out":"used_memory:22\nmaxmemory:30\nevicted_keys:1","steps":[{"op":"out","k":null,"s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":0.9}}]},{"line":"EXPIRE user:2 3","out":"(integer) 1","steps":[{"op":"find","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",null]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":1.05},"bucket":6},{"op":"ttl","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",4.05]],[]],"lru":["user:3","user:2"],"heap":[[4.05,"user:2",true,3]],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":1.05}}]},{"line":"TTL user:2","out":"(integer) 2","steps":[{"op":"ttl","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",4.05]],[]],"lru":["user:3","user:2"],"heap":[[4.05,"user:2",true,3]],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":1.2}},{"op":"find","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",4.05]],[]],"lru":["user:3","user:2"],"heap":[[4.05,"user:2",true,3]],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":1.2},"bucket":6}]},{"line":"@sleep 3","out":"","steps":[{"op":"wait","k":null,"s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",4.05]],[]],"lru":["user:3","user:2"],"heap":[[4.05,"user:2",true,3]],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":4.2}}]},{"line":"GET user:2","out":"(nil)","steps":[{"op":"ttl","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[["user:2","Bob",4.05]],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":4.35}},{"op":"remove","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[],[]],"lru":["user:3","user:2"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":4.35}},{"op":"remove","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:2",9],["user:3",13]],"used":22,"max":30,"ev":1,"t":4.35}},{"op":"mem","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:3",13]],"used":13,"max":30,"ev":1,"t":4.35}},{"op":"find","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:3",13]],"used":13,"max":30,"ev":1,"t":4.35},"bucket":6}]},{"line":"TTL user:2","out":"(integer) -2","steps":[{"op":"find","k":"user:2","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:3",13]],"used":13,"max":30,"ev":1,"t":4.5},"bucket":6}]},{"line":"SET big \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"","out":"(error) OOM command not allowed when used_memory > 'maxmemory'","steps":[{"op":"error","k":"big","s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:3",13]],"used":13,"max":30,"ev":1,"t":4.65}}]},{"line":"HELLO","out":"(error) ERR unknown command 'HELLO'","steps":[{"op":"out","k":null,"s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:3",13]],"used":13,"max":30,"ev":1,"t":4.8}}]},{"line":"quit","out":"","steps":[{"op":"out","k":null,"s":{"b":[[],[["user:3","Charlie",null]],[],[],[],[],[],[]],"lru":["user:3"],"heap":[],"mem":[["user:3",13]],"used":13,"max":30,"ev":1,"t":4.95}}]}]};
+const TESTS=[["test_binary_tree",10],["test_bst",12],["test_commands",20],["test_commands_pubsub",9],["test_deque",8],["test_dynamic_array",10],["test_guide_motion",7],["test_hash_map",13],["test_linked_list",9],["test_min_heap",4],["test_motion",6],["test_parser",11],["test_pubsub",6],["test_repl",8],["test_store",28]];
+/* ---------- 그리기 도구. 화면은 시각 t만으로 정해지므로 어느 지점이든 바로 그릴 수 있다. ---------- */
+const W=1920,H=1080,cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const C={blue:'#1240e0',deep:'#0d2796',bg:'#eef2ff',white:'#ffffff',ink:'#0b1020',mute:'#525c7a',line:'#c3cdf2',tint:'#d5deff',red:'#c81e2b',redT:'#ffdfe1',time:'#8a4b00',timeT:'#ffe9c7',pale:'#a9bbff'};
+const SANS='"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif',MONO='"IBM Plex Mono",Menlo,Consolas,"IBM Plex Sans KR",monospace';
+const clamp=x=>Math.max(0,Math.min(1,x)),lerp=(a,b,p)=>a+(b-a)*p;
+const ease=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,out=p=>1-Math.pow(1-p,4);
+const seg=(t,a,b,f=ease)=>f(clamp((t-a)/(b-a)));
+function mix(a,b,p){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),x=h(a),y=h(b);return'rgb('+x.map((v,i)=>Math.round(lerp(v,y[i],p)))+')'}
+function fade(a,fn){if(a<=.003)return;ctx.save();ctx.globalAlpha*=Math.min(1,a);fn();ctx.restore()}
+function box(x,y,w,h,r,fill,stroke,lw=2,dash){w=Math.max(0,w);h=Math.max(0,h);r=Math.min(r,w/2,h/2);ctx.beginPath();if(CAM){trace(outline(x,y,w,h,r));ctx.closePath();const k=proj(x+w/2,y+h/2)[2];lw*=k;dash=dash&&dash.map(n=>n*k)}else ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}}
+function text(s,x,y,size,color=C.ink,o={}){ctx.font=(o.w||500)+' '+size+'px '+(o.mono?MONO:SANS);ctx.textAlign=o.a||'left';ctx.textBaseline=o.b||'middle';ctx.fillStyle=color;if(CAM)textOnPlane(s,x,y,o.a);else ctx.fillText(s,x,y)}
+function width(s,size,o={}){ctx.font=(o.w||500)+' '+size+'px '+(o.mono?MONO:SANS);return ctx.measureText(s).width}
+function line(x1,y1,x2,y2,color,lw=3,dash){if(CAM){[x1,y1]=proj(x1,y1);const q=proj(x2,y2);[x2,y2]=q;lw*=q[2]}ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}
+function arrow(x1,y1,x2,y2,color,lw=3,s=11){const a=Math.atan2(y2-y1,x2-x1);line(x1,y1,x2-Math.cos(a)*s*.7,y2-Math.sin(a)*s*.7,color,lw);const tip=[[x2,y2],...[.5,-.5].map(d=>[x2-Math.cos(a+d)*s*1.3,y2-Math.sin(a+d)*s*1.3])];ctx.beginPath();trace(CAM?tip.map(q=>proj(...q)):tip);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+function check(x,y,r,p,color=C.white){if(p<=0)return;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x-r+r*.75*clamp(p*2),y+r*.7*clamp(p*2));if(p>.5)ctx.lineTo(lerp(x-r*.25,x+r,p*2-1),lerp(y+r*.7,y-r*.7,p*2-1));ctx.strokeStyle=color;ctx.lineWidth=r*.36;ctx.lineCap=ctx.lineJoin='round';ctx.stroke();ctx.lineCap='butt'}
+/** frames에서 지금 구간을 찾는다: 직전 상태, 현재 상태, 둘 사이 진행률 */
+function at(frames,t,dur=.5){let i=0;while(i+1<frames.length&&frames[i+1].t<=t)i++;const cur=frames[i],prev=frames[Math.max(0,i-1)],next=frames[i+1];const d=Math.min(dur,next?next.t-cur.t:dur);return{i,cur,prev,p:i?ease(clamp((t-cur.t)/d)):1,since:t-cur.t}}
+/** 이름이 같은 물체끼리 이어서 움직인다. 새로 생기면 위에서 들어오고, 사라지면 붉게 떨어진다. */
+function tween(prev,cur,p,draw,o={}){const seen={};for(const b of cur){seen[b.id]=1;const a=prev.find(x=>x.id===b.id);if(a)draw({...b,x:lerp(a.x,b.x,p),y:lerp(a.y,b.y,p)-(o.arc&&Math.abs(a.x-b.x)>o.arc?Math.sin(p*Math.PI)*o.lift:0),w:lerp(a.w||0,b.w||0,p),alpha:1,gone:0,from:a});else draw({...b,y:b.y-(1-p)*50,alpha:seg(p,.45,1),gone:0})}
+for(const a of prev)if(!seen[a.id]&&p<1)draw({...a,y:a.y+p*60,alpha:1-seg(p,.1,.8),gone:1})}
+
+/* ---------- 쌓이는 탑: 가이드의 다섯 부품 ---------- */
+const PARTS=['이중 연결 리스트','해시맵','최소 힙','저장소 엔진','명령 처리'];
+const SLOT={x:1590,w:240,h:92};
+const slot=i=>({x:SLOT.x,y:788-i*108,w:SLOT.w,h:SLOT.h,cx:SLOT.x+SLOT.w/2,cy:788-i*108+46});
+/** fill: 부품별로 완성된 정도(0~1), active: 지금 만드는 부품 */
+function tower(fill,active,t,o={}){for(let i=0;i<5;i++){const s=slot(i),f=fill[i]||0,dark=o.dark;
+ box(s.x,s.y,s.w,s.h,12,dark?null:C.white,dark?C.pale:i===active?C.blue:C.line,i===active?4:2);
+ const ck=o.checks?clamp(o.checks*5-i):0,label=c=>text(PARTS[i],s.cx-16*ck,s.cy,26,c,{a:'center',w:600});
+ if(f<1)label(dark?C.pale:i===active?C.blue:C.mute);
+ if(f>0){ctx.save();ctx.beginPath();ctx.rect(s.x-2,s.y+s.h*(1-f)-2,s.w+4,s.h*f+4);ctx.clip();box(s.x,s.y,s.w,s.h,12,C.blue);label(C.white);ctx.restore()}
+ if(ck)check(s.x+s.w-26,s.cy,11,ck)}}
+/** 완성한 부품이 작아지며 탑의 자기 자리로 들어간다 */
+function dock(p,i,fn){if(p<=0)return fn();if(p>=1)return;const s=slot(i),k=lerp(1,.14,p);fade(1-seg(p,.7,1),()=>{ctx.translate(lerp(810,s.cx,p),lerp(560,s.cy,p));ctx.scale(k,k);ctx.translate(-810,-560);fn()})}
+function header(sc,t){const p=seg(t,.1,.8,out);ctx.save();ctx.beginPath();ctx.rect(80,60,1760,130);ctx.clip();ctx.translate(0,(1-p)*130);
+ text(sc.step,100,128,40,C.blue,{w:600});const x=100+width(sc.step,40,{w:600})+28;text(sc.title,x,124,64,C.ink,{w:700});
+ text(sc.file,x+width(sc.title,64,{w:700})+32,130,30,C.mute,{mono:1});ctx.restore()}
+function captionAt(sc,t){let c=null;for(const x of sc.caps)if(x[0]<=t)c=x;return c}
+function caption(sc,t){const c=captionAt(sc,t);if(!c)return;const p=seg(t,c[0],c[0]+.45,out);fade(p*(1-seg(t,sc.dur-.4,sc.dur)),()=>text(c[1],100,994+(1-p)*18,38,sc.light?C.white:C.ink,{w:500}))}
+
+/* ---------- Step 2. 해시맵 ---------- */
+const HK=DATA.hash.keys,HB=DATA.hash.bytes,HDROP=i=>i?8+(i-1)*.62:6.3,HGROW=13.2;
+function bucketXY(i,big){return{x:110+(i%8)*176,y:big&&i>7?760:590}}
+function drawHash(t){const grow=seg(t,HGROW,HGROW+.8),move=i=>seg(t,HGROW+1.1+i*.12,HGROW+1.9+i*.12);
+ fade(1-seg(t,7.2,7.8),()=>{text('user:1',110,290,40,C.ink,{mono:1,w:600});arrow(278,290,330,290,C.mute);
+  let n=0;HB.forEach((b,i)=>{const s=1.3+i*.45,p=seg(t,s,s+.35,out);if(p>0)n=i+1;const hot=t>=s&&t<s+.45;
+   fade(seg(t,.7+i*.08,1+i*.08),()=>{box(352+i*98,246,86,88,10,hot?C.blue:p>0?C.tint:C.white,C.line);text(b.ch,395+i*98,275,32,hot?C.white:C.ink,{mono:1,a:'center',w:600});text(String(b.byte),395+i*98,312,22,hot?C.white:C.mute,{mono:1,a:'center'})})});
+  fade(seg(t,1.2,1.5),()=>{arrow(952,290,1008,290,C.mute);box(1024,246,496,88,12,C.white,C.blue,3);text(n?String(HB[n-1].h):'',1272,291,42,C.blue,{mono:1,a:'center',w:600});text('fnv1a_hash',1272,366,26,C.mute,{mono:1,a:'center'})});
+  fade(seg(t,4.4,4.9),()=>{const q=HB[HB.length-1].h;text(q+' % 8 = '+HK[0].from,810,450,46,C.ink,{mono:1,a:'center',w:600})})});
+ const count=HK.filter((k,i)=>t>=HDROP(i)+.35).length;
+ fade(seg(t,7.7,8.2),()=>{const cap=grow>.5?16:8,load=count/cap,over=load>.75;text('키 '+count+'개 ÷ 버킷 '+cap+'개 = '+load.toFixed(cap===16?4:3).replace(/0+$/,'').replace(/\.$/,''),110,290,46,over?C.red:C.ink,{w:600});
+  const full=1400,w=full*lerp(count/8,count/16,grow);box(110,344,full,34,17,C.white,C.line);box(110,344,w,34,17,over?C.red:C.blue);const lx=110+full*.75;line(lx,332,lx,390,C.ink,3);text('0.75',lx,414,26,C.ink,{mono:1,a:'center'})});
+ for(let i=0;i<16;i++){const b=bucketXY(i,1),al=i<8?seg(t,.2+i*.04,.7+i*.04):seg(grow,(i-8)*.08,(i-8)*.08+.4);const hit=i<8&&t>4.9&&t<7.1&&i===HK[0].from;
+  fade(al,()=>{box(b.x,b.y,160,104,12,hit?C.tint:C.white,hit?C.blue:C.line,hit?4:2);text(String(i),b.x+80,b.y+130,24,C.mute,{mono:1,a:'center'})})}
+ HK.forEach((k,i)=>{const s=HDROP(i),p=seg(t,s,s+.45,out);if(p<=0)return;const a=bucketXY(k.from),b=bucketXY(k.to,1),m=move(i),moving=m>0&&m<1&&k.from!==k.to;
+  fade(p,()=>{const x=lerp(a.x,b.x,m),y=lerp(a.y,b.y,m)-(1-p)*90;box(x+14,y+22,132,60,10,moving?C.deep:C.blue);text(k.key,x+80,y+53,28,C.white,{mono:1,a:'center',w:600})})})}
+
+/* ---------- Step 3. 최소 힙 ---------- */
+const HT=[0,1.2,2.8,3.9,5.2,6.6,7.7,8.8,10.8,12];
+const HEAP=DATA.heap.map((f,i)=>({...f,t:HT[i]}));
+const NODE=[[810,310],[560,480],[1060,480],[430,650]],CELL=i=>({x:530+i*146,y:770});
+function drawHeap(t){const f=at(HEAP,t,.65),pos=(items,fn)=>items.map((it,i)=>({id:it[1],sec:it[0],...fn(i)}));
+ const n=f.cur.items.length;
+ for(let i=1;i<4;i++){const q=(i-1)>>1;fade(i<n?(i<f.prev.items.length?1:f.p):(i<f.prev.items.length?1-f.p:0),()=>line(...NODE[q],...NODE[i],C.pale,5))}
+ for(let i=0;i<4;i++){const c=CELL(i);fade(seg(t,.3+i*.08,.8+i*.08),()=>{box(c.x,c.y,134,84,10,C.white,C.line);text(String(i),c.x+67,c.y+108,24,C.mute,{mono:1,a:'center'})})}
+ const changed=new Set(f.cur.op==='swap'?f.cur.items.filter((it,i)=>!f.prev.items[i]||f.prev.items[i][1]!==it[1]).map(x=>x[1]):[]);
+ const look=(n)=>n.gone?[C.redT,C.red,C.red]:changed.has(n.id)&&f.since<.9?[C.blue,C.blue,C.white]:[C.white,C.blue,C.ink];
+ tween(pos(f.prev.items,i=>({x:NODE[i][0],y:NODE[i][1]})),pos(f.cur.items,i=>({x:NODE[i][0],y:NODE[i][1]})),f.p,n=>fade(n.alpha,()=>{const[b,s,c]=look(n);box(n.x-84,n.y-52,168,104,52,b,s,4);text(n.sec+'초',n.x,n.y-14,36,c,{a:'center',w:700});text(n.id,n.x,n.y+24,22,c,{mono:1,a:'center'})}));
+ tween(pos(f.prev.items,CELL),pos(f.cur.items,CELL),f.p,n=>fade(n.alpha,()=>{const[b,,c]=look(n);box(n.x+8,n.y+8,118,68,8,b===C.white?C.tint:b);text(n.sec+'초',n.x+67,n.y+43,30,c,{a:'center',w:600})}));
+ fade(seg(t,1,1.6),()=>{text('배열',498,812,28,C.mute,{a:'right'});text('부모 = (i-1) // 2',1150,812,28,C.mute,{mono:1});text('맨 위 = 가장 먼저 만료',920,310,28,C.mute)})}
+
+/* ---------- 저장소: 터미널과 상태 화면 ---------- */
+/** 명령 목록에 시각을 붙인다. starts: 명령별 시작 시각, gap: 상태가 바뀌는 간격 */
+function schedule(cmds,starts,gaps=.55){const term=[],first=cmds[0].steps[0].s,frames=[{t:0,s:cmds[0].line.startsWith('CONFIG')?{...first,max:0}:first,op:'',k:null}];
+ cmds.forEach((c,i)=>{const a=starts[i],wait=c.line.startsWith('@sleep'),type=wait?.2:Math.min(.7,.022*c.line.length+.1),gap=Array.isArray(gaps)?gaps[i]:gaps;
+  let t=a+type+.15;const secs=wait?+c.line.split(' ')[1]:0;c.steps.forEach((s,j)=>{frames.push({t:wait?a:t,wait:secs,...s});t+=wait?secs*.75:gap});
+  term.push({a,type,line:wait?secs+'초 기다립니다':c.line,wait,out:c.out,done:t-(c.steps.length?gap*.4:0)})});
+ return{term,frames}}
+const COLS=35,TS=21;
+function wrap(s,COLS){const r=[];for(const l of s.split('\n'))if(l.length<=COLS)r.push(l);else{let b='';for(const w of l.split(/(?<= )/)){if((b+w).trimEnd().length>COLS&&b){r.push(b);b=''}b+=w;while(b.length>COLS){r.push(b.slice(0,COLS));b=b.slice(COLS)}}r.push(b)}return r}
+function terminal(run,t,o={}){const X=100,Y=230,TW=500,TH=670,L=31;box(X,Y,TW,TH,16,C.ink);const rows=[];
+ for(const c of run.term){if(t<c.a)break;if(c.wait){rows.push({s:c.line,c:'#f5b95e',sans:1,at:c.a});continue}
+  const full='mini-redis> '+c.line,shown=12+Math.floor(c.line.length*clamp((t-c.a)/c.type));const ls=wrap(full,COLS);let used=0;ls.forEach((l,i)=>{const s=l.slice(0,Math.max(0,shown-used));if(s||!i)rows.push({s,c:C.white,at:c.a,prompt:!i,cursor:shown<full.length&&shown-used<=l.length&&shown>=used});used+=l.length});
+  if(c.out&&t>=c.done){const err=c.out.startsWith('(error)');wrap(c.out,COLS-2).forEach((l,i)=>rows.push({s:l,c:err?'#ff8f97':'#8ea6ff',at:c.done,ok:o.match&&!i}))}else if(o.match&&!c.out&&t>=c.done)rows[rows.length-1].ok=1,rows[rows.length-1].at=c.done}
+ const last=rows.filter(r=>r.at===rows[rows.length-1]?.at).length,over=n=>Math.max(0,n*L-(TH-56));
+ const scroll=rows.length?lerp(over(rows.length-last),over(rows.length),seg(t,rows[rows.length-1].at,rows[rows.length-1].at+.25)):0;
+ ctx.save();ctx.beginPath();ctx.rect(X,Y+20,TW,TH-40);ctx.clip();
+ rows.forEach((r,i)=>{const y=Y+44+i*L-scroll;if(r.prompt){text('mini-redis>',X+24,y,TS,'#7d8ab5',{mono:1});text(r.s.slice(12),X+24+width('mini-redis> ',TS,{mono:1}),y,TS,r.c,{mono:1})}else text(r.s,X+24,y,TS,r.c,{mono:!r.sans});
+  if(r.cursor)box(X+26+width(r.s,TS,{mono:1}),y-13,12,26,2,C.white);if(r.ok)check(X+TW-30,y,9,seg(t,r.at,r.at+.4),'#8ea6ff')});ctx.restore()}
+
+const PX=640,PW=880,PANEL={hash:{x:PX,y:356,w:PW,h:220},lru:{x:PX,y:594,w:PW,h:144},heap:{x:PX,y:756,w:PW,h:144}};
+const hashAt=i=>({x:PX+20+i*106,y:424}),lruAt=i=>({x:PX+122+i*176,y:612}),heapAt=i=>({x:PX+122+i*250,y:795});
+function panelTitle(k,a){const p=PANEL[k];fade(a,()=>{if(k==='hash')text('HashMap',p.x+20,p.y+22,26,C.ink,{w:600});if(k==='lru')text('LRU',p.x+20,p.y+55,26,C.ink,{w:600});if(k==='heap')text('TTL 힙',p.x+20,p.y+72,26,C.ink,{w:600})})}
+function memory(f,a){const s=f.cur.s,q=f.prev.s,max=s.max||0,x=PX,y=292,full=PW,scale=full/40;fade(a,()=>{
+ const used=Math.round(lerp(q.used,s.used,f.p)),over=max&&used>max;
+ text('used_memory',x,252,26,C.mute,{mono:1});text(String(used),x+190,251,38,over?C.red:C.ink,{mono:1,w:600});
+ text(max?'maxmemory '+max:'한도 없음',x+full,252,26,over?C.red:C.mute,{mono:!!max,a:'right'});if(s.ev)text('evicted_keys '+s.ev,x+290,252,26,C.red,{mono:1});
+ box(x,y-10,full,44,10,C.white,C.line);const lay=st=>{let c=0;return st.mem.map(m=>{const r={id:m[0],n:m[1],x:x+c*scale,y:y-10,w:m[1]*scale};c+=m[1];return r})};
+ tween(lay(q),lay(s),f.p,m=>fade(m.alpha,()=>{box(m.x+3,y-7,m.w-6,38,7,m.gone?C.redT:over?C.red:C.blue);text(m.id+' '+m.n,m.x+m.w/2,y+13,21,m.gone?C.red:C.white,{mono:1,a:'center',w:600})}));
+ if(max){const lx=x+max*scale;line(lx,y-20,lx,y+44,over?C.red:C.ink,4)}})}
+/** 해시맵 엔트리, LRU 노드, 힙 기록 한 장씩. bad: 지울 대상, hot: 방금 쓴 것 */
+function entryCard(e,bad,hot){box(e.x,e.y,88,104,8,bad?C.redT:C.blue,bad?C.red:hot?C.deep:null,4);const c=bad?C.red:C.white;text(e.id,e.x+44,e.y+25,21,c,{mono:1,a:'center',w:600});text(e.v,e.x+44,e.y+54,20,c,{a:'center'});if(e.ex!=null){box(e.x+6,e.y+72,76,24,6,C.timeT);text('TTL',e.x+44,e.y+85,17,C.time,{mono:1,a:'center',w:600})}}
+function nodeCard(n,bad,hot){box(n.x,n.y,134,72,10,bad?C.redT:hot?C.blue:C.tint,bad?C.red:C.blue,3);text(n.id,n.x+67,n.y+37,26,bad?C.red:hot?C.white:C.ink,{mono:1,a:'center',w:600})}
+function recordCard(h,now){const left=Math.max(0,h.ex-now),stale=!h.live;box(h.x,h.y-8,232,82,10,stale?C.bg:C.timeT,stale?C.mute:C.time,3,stale?[8,6]:null);text(h.key,h.x+16,h.y+18,24,stale?C.mute:C.ink,{mono:1,w:600});text(left>0?left.toFixed(1)+'초':'만료',h.x+216,h.y+18,24,stale?C.mute:C.time,{a:'right',w:600});
+ if(stale)text('낡은 기록',h.x+16,h.y+50,22,C.mute);else{box(h.x+16,h.y+44,200,12,6,C.white);box(h.x+16,h.y+44,200*clamp(left/h.tot),12,6,C.time)}}
+/** 저장소 상태 하나를 그린다. 해시맵 엔트리에서 LRU 노드로 이어지는 점선이 O(1)의 비결이다. */
+function machine(run,t,o={}){const f=at(run.frames,t,.45),s=f.cur.s,q=f.prev.s,A=o.a??1,{op,k}=f.cur;memory(f,A);
+ const shell=o.shell??1;for(const n of['hash','lru','heap']){if(shell===1){const p=PANEL[n];box(p.x,p.y,p.w,p.h,16,C.white,C.line)}panelTitle(n,A)}
+ fade(A,()=>{const hot=id=>id===k&&f.since<.9;
+ for(let i=0;i<8;i++){const h=hashAt(i),hit=op==='find'&&f.cur.bucket===i&&f.since<.6;box(h.x,h.y,98,122,10,hit?C.tint:C.bg,hit?C.blue:C.line,hit?4:2);text(String(i),h.x+49,h.y-13,20,C.mute,{mono:1,a:'center'})}
+ const ent=st=>st.b.flatMap((b,i)=>b.map((e,j)=>({id:e[0],v:e[1],ex:e[2],x:hashAt(i).x+5,y:hashAt(i).y+9+j*56}))),lru=st=>st.lru.map((id,i)=>({id,...lruAt(i)}));
+ const E={},N={};const collect=(m)=>n=>{m[n.id]=n};tween(ent(q),ent(s),f.p,collect(E));tween(lru(q),lru(s),f.p,collect(N),{arc:100,lift:70});
+ for(const id in N)if(E[id]&&!N[id].gone&&!E[id].gone){const e=E[id],n=N[id];fade(Math.min(e.alpha,n.alpha),()=>{const x1=e.x+44,y1=e.y+104,x2=n.x+67,y2=n.y;ctx.beginPath();ctx.moveTo(x1,y1);ctx.bezierCurveTo(x1,y1+50,x2,y2-50,x2,y2);ctx.strokeStyle=C.blue;ctx.lineWidth=o.link?5:3;ctx.setLineDash([9,7]);ctx.lineDashOffset=o.link?-t*40:0;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0})}
+ const order=lru(s),same=q.lru.join()===s.lru.join(),orderA=same?1:f.p;fade(orderA,()=>{for(let i=0;i+1<order.length;i++){arrow(order[i].x+136,order[i].y+26,order[i+1].x-2,order[i+1].y+26,C.blue,3,9);arrow(order[i+1].x-2,order[i].y+44,order[i].x+136,order[i].y+44,C.blue,3,9)}});
+ const dead=id=>op==='over'&&id===k;
+ for(const e of Object.values(E))fade(e.alpha,()=>entryCard(e,e.gone||dead(e.id),hot(e.id)));
+ for(const n of Object.values(N))fade(n.alpha,()=>nodeCard(n,n.gone||dead(n.id),hot(n.id)&&op==='lru'));
+ if(order.length)fade(q.lru.length?1:f.p,()=>text('최근',PX+122,PANEL.lru.y+116,22,C.mute));
+ if(order.length>1)fade(orderA,()=>text(dead(k)?'제거 대상':'오래됨',order[order.length-1].x+134,PANEL.lru.y+116,22,dead(k)?C.red:C.mute,{a:'right'}));
+ // 기다리는 동안에는 시계를 이어서 흐르게 한다
+ const now=f.cur.wait?lerp(q.t,s.t,clamp(f.since/(f.cur.wait*.75))):s.t;
+ const rec=st=>st.heap.map((h,i)=>({id:h[1]+h[0],key:h[1],ex:h[0],live:h[2],tot:h[3],...heapAt(i)}));
+ tween(rec(q),rec(s),f.p,h=>fade(h.alpha,()=>recordCard(h,now)));
+ if(!s.heap.length&&!q.heap.length)text('만료 시각이 정해진 키 없음',PX+122,PANEL.heap.y+72,24,C.mute)})}
+
+/* ---------- Step 4~6 ---------- */
+const ENGINE=schedule(DATA.engine,[4.6,8,10.6],.6);
+function drawEngine(t){const order=[['lru',0],['hash',1],['heap',2]];
+ order.forEach(([k,i])=>{const p=seg(t,.7+i*.35,1.7+i*.35),s=slot(i),q=PANEL[k];if(p<=0)return;box(lerp(s.x,q.x,p),lerp(s.y,q.y,p),lerp(s.w,q.w,p),lerp(s.h,q.h,p),16,mix(C.blue,C.white,seg(p,.5,1)),mix(C.blue,C.line,p));fade(1-seg(p,.3,.7),()=>text(PARTS[i],lerp(s.cx,q.x+q.w/2,p),lerp(s.cy,q.y+q.h/2,p),lerp(26,40,p),C.white,{a:'center',w:600}))});
+ const a=seg(t,2.4,3);if(a>0)machine(ENGINE,t,{a,shell:0,link:t>6.2&&t<8});fade(seg(t,3.4,3.9),()=>terminal(ENGINE,t))}
+const LRU=schedule(DATA.lru,[.9,2.3,4.4,6.4],[.4,.35,.3,.95]);
+const TTL=schedule(DATA.ttl,[.8,2.9,5,8.2,10.2,12.4,13.8],[.6,.5,.6,.6,.8,.6,.7]);
+
+/* ---------- Step 7. 입력 한 줄이 지나가는 길 ---------- */
+function drawParse(clock){const P=DATA.parse,src=P.line,typed=drawPill(clock,810,306,src),t=clock-PILL_TIME+.7,cw=36,x0=810-src.length*cw/2,head=seg(t,1,3.6,x=>x)*src.length;let q=false;
+ [...src].forEach((ch,i)=>{const wasQ=q;if(ch==='"')q=!q;const inside=wasQ||q,x=x0+i*cw,on=i<head;if(inside&&on)box(x,268,cw,76,0,C.timeT);if(i<typed)text(ch,x+cw/2,306,56,on?C.ink:C.mute,{mono:1,a:'center',w:600})});
+ if(typed<src.length&&clock>PILL_POP+.1)line(x0+typed*cw+3,274,x0+typed*cw+3,338,C.blue,5);
+ if(head>0&&head<src.length)line(x0+head*cw,254,x0+head*cw,358,C.blue,5);
+ const ends=[3,8,src.length],starts=[0,4,9],cx=[430,700,1080];P.tokens.forEach((k,i)=>{const s=1+2.6*ends[i]/src.length,p=seg(t,s,s+.6);if(p<=0)return;const w=width(k,40,{mono:1,w:600})+56,sx=x0+(starts[i]+ends[i])/2*cw;fade(p,()=>{const x=lerp(sx,cx[i],p),y=lerp(306,480,p);box(x-w/2,y-42,w,84,12,C.blue);text(k,x,y+2,40,C.white,{mono:1,a:'center',w:600})})});
+ const st3=[['parser.py','토큰으로 나누기'],['commands.py','명령 찾기, 인자 검사'],['store.py','저장하고 결과 반환']],bx=i=>100+i*490;
+ st3.forEach((b,i)=>fade(seg(t,4+i*.25,4.5+i*.25),()=>{const on=i===0?t<5.3:i===1?t>=5.3&&t<7.6:t>=7.6;box(bx(i),610,440,132,16,on?C.tint:C.white,on?C.blue:C.line,on?4:2);text(b[0],bx(i)+220,654,34,C.ink,{mono:1,a:'center',w:600});text(b[1],bx(i)+220,702,26,C.mute,{a:'center'});if(i)arrow(bx(i)-46,676,bx(i)-6,676,C.blue,5,14)}));
+ fade(seg(t,5.3,5.6)*(1-seg(t,8,8.3)),()=>{const names=['GET','DEL','TTL','SET'],n=Math.min(3,Math.floor(clamp((t-5.4)/1.6)*4));names.forEach((m,i)=>{const x=590+i*113,h=i===n;box(x,772,101,56,10,h?(m==='SET'?C.blue:C.tint):C.white,h?C.blue:C.line);text(m,x+50,801,26,h&&m==='SET'?C.white:C.ink,{mono:1,a:'center',w:600})})});
+ fade(seg(t,8.2,8.6),()=>{const p=seg(t,8.2,9.2),x=lerp(1300,320,p);box(x-90,772,180,76,12,C.ink);text(P.out,x,811,38,C.white,{mono:1,a:'center',w:600})})}
+
+/* ---------- 결과 ---------- */
+const RT=[.8,2,3.7,5.4,9.2,10.4,11.8,13.4,14.8,17.3,20,21.4,23,24.2];
+const RESULT=schedule(DATA.result,RT,[.4,.22,.22,.36,.3,.3,.4,.3,.3,.4,.3,.3,.3,.3]);
+const REAL=RESULT.term.filter(c=>!c.wait);
+function drawResult(t){terminal(RESULT,t,{match:1});machine(RESULT,t);const n=REAL.filter(c=>t>=c.done).length;fade(seg(t,.4,.9),()=>{const s='가이드 출력과 일치 '+n+' / '+REAL.length,w=width(s,28,{w:600})+48;box(1830-w,96,w,60,30,n===REAL.length?C.blue:C.white,C.blue);text(s,1830-w/2,127,28,n===REAL.length?C.white:C.blue,{a:'center',w:600})})}
+
+/* ---------- 연출 모음. build_guide.py가 guide.html 안에 넣는다. ----------
+ * video-shotcraft(https://github.com/Vincentwei1021/video-shotcraft, Apache-2.0)의 레시피 문서를 참고해
+ * 이 필름의 캔버스와 실제 엔진 데이터에 맞게 새로 구현했다. 구역 제목의 괄호가 참고한 레시피 이름이다.
+ * 레시피의 시간 단위는 30fps 프레임이므로 F를 곱해 초로 바꾼다. */
+const F=1/30;
+const fall=p=>p*p*(1.9-.9*p),snappy=p=>1-Math.pow(1-p,5);
+const pulse=(t,a,b,c)=>t<b?seg(t,a,b):1-seg(t,b,c);
+
+/* ---------- 카메라. view 안에서는 box, line, text가 원근 투영을 거친다. ---------- */
+let CAM=null,LIFT=0;
+/** px,py: 바라보는 평면 위의 점, sx,sy: 그 점이 놓일 화면 위치, rx,ry,rz: 기울기(도), d: 거리, s: 배율 */
+function view(o,fn){const k=Math.PI/180,c={d:1800,s:1,rx:0,ry:0,rz:0,...o},before=CAM;
+ CAM={...c,cx:Math.cos(c.rx*k),nx:Math.sin(c.rx*k),cy:Math.cos(c.ry*k),ny:Math.sin(c.ry*k),cz:Math.cos(c.rz*k),nz:Math.sin(c.rz*k)};
+ try{fn()}finally{CAM=before}}
+/** 평면에서 z만큼 띄워서 그린다 */
+function raise(z,fn){const before=LIFT;LIFT=before+z;try{fn()}finally{LIFT=before}}
+function proj(x,y){const c=CAM,a=(x-c.px)*c.s,b=(y-c.py)*c.s,z=LIFT*c.s,X=a*c.cz-b*c.nz,Y=a*c.nz+b*c.cz;
+ const X2=X*c.cy+z*c.ny,Z=z*c.cy-X*c.ny,f=c.d/Math.max(c.d*.15,c.d-(Y*c.nx+Z*c.cx));
+ return[c.sx+X2*f,c.sy+(Y*c.cx-Z*c.nx)*f,f*c.s]}
+/** 둥근 사각형의 테두리를 투영한 점들 */
+function outline(x,y,w,h,r){const pts=[];[[x+w-r,y+r,-90],[x+w-r,y+h-r,0],[x+r,y+h-r,90],[x+r,y+r,180]].forEach(([cx,cy,a])=>{for(let i=0;i<=5;i++){const q=(a+i*18)*Math.PI/180;pts.push(proj(cx+Math.cos(q)*r,cy+Math.sin(q)*r))}});return pts}
+function trace(pts){pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]))}
+/** 글자마다 그 자리의 기울기를 적용해 그린다. 벡터로 그리므로 확대해도 선명하다. */
+function textOnPlane(s,x,y,a){const w=ctx.measureText(s).width,x0=x-(a==='center'?w/2:a==='right'?w:0);ctx.textAlign='left';
+ [...s].reduce((head,ch)=>{const gx=x0+ctx.measureText(head).width,p=proj(gx,y);
+  if(p[0]>-200&&p[0]<W+200&&p[1]>-200&&p[1]<H+200){const u=proj(gx+1,y),v=proj(gx,y+1);ctx.save();ctx.transform(u[0]-p[0],u[1]-p[1],v[0]-p[0],v[1]-p[1],p[0],p[1]);ctx.fillText(ch,0,0);ctx.restore()}
+  return head+ch},'')}
+/** 흐린 그림자. 도형은 화면 밖에 그리고 그림자만 안으로 옮겨 온다. */
+function shadow(pts,blur,alpha){const m=ctx.getTransform().a||1,far=8000;ctx.save();ctx.shadowColor='rgba(13,27,96,'+alpha+')';ctx.shadowBlur=blur*2*m;ctx.shadowOffsetX=far;ctx.translate(-far/m,0);ctx.beginPath();trace(pts);ctx.closePath();ctx.fillStyle='#000';ctx.fill();ctx.restore()}
+/** 바닥에 남는 그림자 두 겹. 높이 뜰수록 크고 흐리고 옅어지며 빛의 반대쪽으로 밀린다. */
+function ground(x,y,w,h,r,z,H){const k=clamp(z/H),g=k*w*.05;
+ shadow(outline(x-g+k*10,y-g+k*22,w+g*2,h+g*2,r+g),lerp(3,18,k),lerp(.32,.16,k));
+ shadow(outline(x-g*2+k*26,y-g*2+k*50,w+g*4,h+g*4,r+g*2),lerp(10,40,k),lerp(.09,.2,k))}
+/** 화면 위쪽(먼 곳)을 흐리게 해 얕은 초점을 만든다. filter가 없는 브라우저에서는 넘어간다. */
+const HAZE=document.createElement('canvas');HAZE.width=W;HAZE.height=H;
+function farBlur(depth,px){const g=HAZE.getContext('2d');if(!('filter'in g)||px<.3)return;
+ g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.filter='blur('+px+'px)';g.drawImage(cv,0,0,W,depth,0,0,W,depth);g.filter='none';
+ g.globalCompositeOperation='destination-in';const m=g.createLinearGradient(0,0,0,depth);m.addColorStop(0,'#000');m.addColorStop(.45,'#000');m.addColorStop(1,'transparent');g.fillStyle=m;g.fillRect(0,0,W,H);ctx.drawImage(HAZE,0,0)}
+/** 곡선을 점으로 나눠 길이 비율 p까지만 그릴 수 있게 한다 */
+function curve(a,b,c,d,n=36){return Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return[0,1].map(k=>u*u*u*a[k]+3*u*u*t*b[k]+3*u*t*t*c[k]+t*t*t*d[k])})}
+function strokePath(pts,p,color,lw,dash,offset=0){if(p<=0)return;const n=(pts.length-1)*p,i=Math.floor(n),part=pts.slice(0,i+1);if(i<pts.length-1)part.push([0,1].map(k=>lerp(pts[i][k],pts[i+1][k],n-i)));
+ ctx.beginPath();trace(part);ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash(dash||[]);ctx.lineDashOffset=offset;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;ctx.lineCap='butt'}
+
+/* ---------- 소개: 썼다 지우고 고쳐 쓰는 제목 (typewriter-moves) ---------- */
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+/** 한글을 자판으로 치는 순서(초성, 중성, 종성)대로 만든 중간 모습들 */
+function keystrokes(s){return[...s].reduce(({head,all},ch)=>{const c=ch.charCodeAt(0)-0xac00,jong=c%28,forms=c<0||c>11171?[ch]:[CHO[Math.floor(c/588)],String.fromCharCode(0xac00+c-jong),...(jong?[ch]:[])];return{head:head+ch,all:[...all,...forms.map(f=>head+f)]}},{head:'',all:['']}).all}
+const PLAIN='설치합니다',PITCH='아래부터 쌓습니다';
+const DRAFT=keystrokes(PLAIN),FINAL=keystrokes(PITCH);
+// 망설임 없이 치고, 멈춰서 깜박이고, 지운 뒤 더 빠르게 고쳐 쓴다
+const TYPE=(()=>{const a=5.5,b=a+DRAFT.length*2*F,c=b+18*F,d=c+PLAIN.length*2.4*F,e=d+FINAL.length*1.5*F;return{a,b,c,d,e}})();
+function headline(t){if(t<TYPE.b)return DRAFT[Math.floor(clamp((t-TYPE.a)/(TYPE.b-TYPE.a))*(DRAFT.length-1))];if(t<TYPE.c)return PLAIN;
+ if(t<TYPE.d)return PLAIN.slice(0,PLAIN.length-Math.floor((t-TYPE.c)/(TYPE.d-TYPE.c)*PLAIN.length));return FINAL[Math.floor(clamp((t-TYPE.d)/(TYPE.e-TYPE.d))*(FINAL.length-1))]}
+function drawHeadline(t){const p=seg(t,4.9,5.4,out);fade(p,()=>text('작은 Redis를',100,430+(1-p)*40,120,C.white,{w:700}));if(t<5.2)return;
+ const s=headline(t),blink=x=>Math.floor((t-x)/(4*F))%2===0,busy=t<TYPE.b||(t>=TYPE.c&&t<TYPE.e);text(s,100,580,120,C.white,{w:700});
+ const on=busy||(t<TYPE.c?blink(TYPE.b):t<TYPE.e+16*F&&blink(TYPE.e));if(on)box(110+width(s,120,{w:700}),522,12,112,3,C.white)}
+
+/* ---------- Step 1: 책상 위의 노드가 떠올랐다 내려앉는다 (element-body-moves) ---------- */
+const LIST=DATA.list.map((f,i)=>({...f,t:[0,1.6,3,4.4,6.4,9][i]}));
+const DESK=110;
+function listLayout(keys){const all=['head',...keys,'tail'],gap=262,x0=810-(all.length-1)*gap/2;return all.map((id,i)=>({id,x:x0+i*gap,y:540}))}
+/** 옮기는 동안 각 노드의 자리와 높이. 한 번에 한 노드만 책상에서 뜬다. */
+function listBodies(f,a,b){const p=f.p,moved=f.cur.call.startsWith('move')?'user:1':'';
+ const stay=b.map(n=>{const from=a.find(m=>m.id===n.id);if(!from)return{...n,alpha:seg(p,0,.3),z:(1-fall(clamp(p*1.1)))*DESK*1.3};
+  const up=n.id===moved?Math.min(seg(p,0,.3,out),1-fall(clamp((p-.72)/.28))):0,q=n.id===moved?seg(p,.2,.8):p;return{...n,x:lerp(from.x,n.x,q),alpha:1,z:up*DESK,hot:up>.02}});
+ const gone=p<1?a.filter(n=>!b.some(m=>m.id===n.id)).map(n=>({...n,y:n.y+seg(p,.35,1)*70,z:seg(p,0,.35,out)*DESK*.7,alpha:1-seg(p,.45,.95),gone:1})):[];
+ return[...stay,...gone].sort((m,n)=>m.z-n.z)}
+function drawList(t){const f=at(LIST,t,.95),a=listLayout(f.prev.keys),b=listLayout(f.cur.keys),p=f.p;
+ view({px:810,py:540,sx:810,sy:570,rx:lerp(30,22,seg(t,0,12.6,x=>x)),d:1900},()=>{
+  fade(seg(t,.1,.6),()=>{shadow(outline(110,400,1400,290,34),30,.12);box(110,400,1400,290,34,'#dfe6ff',C.line)});
+  const links=(ls,al)=>fade(al*seg(t,.5,1),()=>{for(let i=0;i+1<ls.length;i++){const l=ls[i].x+104,r=ls[i+1].x-104;arrow(l,528,r,528,C.blue,4);arrow(r,554,l,554,C.blue,4)}});
+  if(f.i)links(a,1-seg(p,0,.2));links(b,f.i?seg(p,.85,1):1);
+  const bodies=listBodies(f,a,b);bodies.forEach(n=>fade(n.alpha*seg(t,.3,.8),()=>{if(n.id!=='head'&&n.id!=='tail')ground(n.x-96,n.y-50,192,100,14,n.z,DESK)}));
+  bodies.forEach(n=>raise(n.z,()=>{const dummy=n.id==='head'||n.id==='tail',k=1+.08*n.z/DESK,w=192*k,h=100*k;
+   fade(n.alpha*seg(t,.3,.8),()=>{box(n.x-w/2,n.y-h/2,w,h,14,n.gone?C.redT:dummy?C.bg:n.hot?C.blue:C.white,n.gone?C.red:dummy?C.mute:C.blue,3,dummy?[8,7]:null);
+    text(n.id,n.x,n.y,(dummy?28:32)*k,n.gone?C.red:dummy?C.mute:n.hot?C.white:C.ink,{mono:1,a:'center',w:600})})}));
+  fade(seg(t,3,3.6),()=>{text('앞 = 최근에 쓴 키',b[1].x-96,640,28,C.mute);if(b.length>3)text('뒤 = 오래 안 쓴 키',b[b.length-2].x+96,640,28,C.mute,{a:'right'})})});
+ const cp=seg(t,f.cur.t,f.cur.t+.4,out);
+ fade(cp,()=>{const w=width(f.cur.call,36,{mono:1,w:600})+64;box(810-w/2,282,w,76,38,C.tint);text(f.cur.call,810,320,36,C.deep,{mono:1,a:'center',w:600})})}
+
+/* ---------- 둘러보기: 저장소 표면을 낮게 날며 훑는다 (graze-face-tour) ---------- */
+const TOUR=DATA.tour,TOUR_H=62;
+// 카메라가 지나가는 길: 해시맵, LRU, 힙을 차례로 지난 뒤 물러나 전체를 본다
+const PATH=[[0,{px:760,py:480,rx:58,rz:-24,s:2.5}],[3.2,{px:1130,py:510,rx:55,rz:-15,s:2.4}],[6,{px:960,py:690,rx:54,rz:11,s:2.3}],[8.6,{px:1080,py:830,rx:50,rz:17,s:2.2}],[11,{px:1080,py:630,rx:13,rz:0,s:1.12}],[13.4,{px:1080,py:630,rx:9,rz:0,s:1.14}]];
+/** 지점마다 멈추지 않도록 이웃한 지점의 기울기를 이어서 지난다 */
+function flight(t){const i=Math.max(0,PATH.findIndex((k,j)=>j+1===PATH.length-1||t<PATH[j+1][0])),n=PATH.length-1,k=j=>PATH[Math.max(0,Math.min(n,j))];
+ const h=k(i+1)[0]-k(i)[0],u=clamp((t-k(i)[0])/h),u2=u*u,u3=u2*u,slope=(j,f)=>j===0||j===n?0:(k(j+1)[1][f]-k(j-1)[1][f])/(k(j+1)[0]-k(j-1)[0]);
+ return Object.fromEntries(Object.keys(PATH[0][1]).map(f=>[f,(2*u3-3*u2+1)*k(i)[1][f]+(u3-2*u2+u)*h*slope(i,f)+(3*u2-2*u3)*k(i+1)[1][f]+(u3-u2)*h*slope(i+1,f)]))}
+const FLYERS=[...TOUR.b.flatMap((b,i)=>b.map((e,j)=>({kind:'entry',id:e[0],v:e[1],ex:e[2],x:hashAt(i).x+5,y:hashAt(i).y+9+j*56,w:88,h:104,r:8,land:1.3+i*.32}))),
+ ...TOUR.lru.map((id,i)=>({kind:'node',id,...lruAt(i),w:134,h:72,r:10,land:5+i*.3})),
+ ...TOUR.heap.map((h,i)=>({kind:'record',key:h[1],ex:h[0],live:h[2],tot:h[3],...heapAt(i),w:232,h:82,r:10,land:7.7+i*.32}))];
+const PAINT={entry:entryCard,node:nodeCard,record:h=>recordCard(h,TOUR.t)};
+function drawTour(t){ctx.fillStyle=C.deep;ctx.fillRect(0,0,W,H);
+ view({...flight(t),sx:960,sy:lerp(560,480,seg(t,8.6,11)),d:1500},()=>{
+  shadow(outline(PX-40,300,PW+80,640,30),40,.5);box(PX-40,300,PW+80,640,30,C.bg);
+  for(const n of['hash','lru','heap']){const p=PANEL[n];box(p.x,p.y,p.w,p.h,16,C.white,C.line);panelTitle(n,1)}
+  for(let i=0;i<8;i++){const h=hashAt(i);box(h.x,h.y,98,122,10,C.bg,C.line);text(String(i),h.x+49,h.y-13,20,C.mute,{mono:1,a:'center'})}
+  // 엔트리와 노드가 모두 내려앉은 뒤에 둘을 잇는 점선이 자란다
+  FLYERS.filter(n=>n.kind==='node').forEach(n=>{const e=FLYERS.find(m=>m.kind==='entry'&&m.id===n.id),x1=e.x+44,y1=e.y+104,x2=n.x+67,y2=n.y;
+   strokePath(curve([x1,y1],[x1,y1+50],[x2,y2-50],[x2,y2]).map(q=>proj(...q)),seg(t,n.land+.1,n.land+.6),C.blue,3*proj(x2,y2)[2],[14,11])});
+  fade(seg(t,6.1,6.5),()=>{for(let i=0;i+1<TOUR.lru.length;i++){const x=lruAt(i).x,y=PANEL.lru.y;arrow(x+136,y+44,x+174,y+44,C.blue,3,9);arrow(x+174,y+62,x+136,y+62,C.blue,3,9)}});
+  text('최근',PX+122,PANEL.lru.y+116,22,C.mute);text('오래됨',lruAt(TOUR.lru.length-1).x+134,PANEL.lru.y+116,22,C.mute,{a:'right'});
+  const air=FLYERS.map(n=>({...n,z:(1-fall(clamp((t-n.land+1.15)/1.15)))*TOUR_H}));
+  air.forEach(n=>{if(n.z>.5)ground(n.x,n.y-(n.kind==='record'?8:0),n.w,n.h,n.r,n.z,TOUR_H)});air.forEach(n=>raise(n.z,()=>PAINT[n.kind](n)))});
+ farBlur(520,9*(1-seg(t,9,10.6)));
+ const g=ctx.createLinearGradient(0,850,0,965);g.addColorStop(0,'rgba(13,39,150,0)');g.addColorStop(1,'rgba(13,39,150,.94)');ctx.fillStyle=g;ctx.fillRect(0,850,W,230)}
+
+/* ---------- Step 7: 유리 입력창에 명령을 친다 (glass-pill-dictation-typing) ---------- */
+const PILL_TIME=2.6,PILL_POP=.6;
+/** 쓰기 시작하면 입력창의 빛이 글자에 자리를 내주며 꺼진다 */
+function drawPill(t,cx,cy,typed){const p=seg(t,PILL_POP,PILL_POP+20*F,snappy),glow=1-seg(t,PILL_POP+10*F,PILL_TIME-.1),w=1240,h=132,k=lerp(1.25,1,p);
+ fade(seg(t,PILL_POP,PILL_POP+2*F,x=>x),()=>{ctx.save();ctx.translate(cx,cy);ctx.scale(k,k);
+  const sun=ctx.createRadialGradient(330,0,0,330,0,440);sun.addColorStop(0,'rgba(90,125,255,'+.6*glow+')');sun.addColorStop(1,'rgba(90,125,255,0)');ctx.save();ctx.scale(1,.42);ctx.fillStyle=sun;ctx.fillRect(-140,-450,940,900);ctx.restore();
+  ctx.save();ctx.shadowColor='rgba(13,39,150,.2)';ctx.shadowBlur=50;ctx.shadowOffsetY=20;box(-w/2,-h/2,w,h,66,'#f8faff');ctx.restore();
+  const g=ctx.createLinearGradient(-w/2,0,w/2,0);[[0,0],[.38,.12],[.78,.5],[1,.92]].forEach(([x,a])=>g.addColorStop(x,'rgba(62,102,246,'+a*glow+')'));
+  box(-w/2,-h/2,w,h,66,g);box(-w/2,-h/2,w,h,66,null,mix('#c3cdf2','#ffffff',glow),2.5);
+  const bx=w/2-66,tone=mix('#525c7a','#ffffff',glow);ctx.beginPath();ctx.arc(bx,0,46,0,7);ctx.fillStyle='rgba(18,64,224,'+glow+')';ctx.fill();ctx.strokeStyle=mix('#c3cdf2','#1240e0',glow);ctx.lineWidth=2.5;ctx.stroke();
+  line(bx+16,-17,bx+16,8,tone,5);arrow(bx+18,8,bx-20,8,tone,5,13);ctx.restore()});
+ return Math.floor(typed.length*clamp((t-PILL_POP-.3)/(PILL_TIME-PILL_POP-.4))+1e-6)}
+
+/* ---------- 연결: 부품 목록이 뒤집혀 하나의 Mini Redis가 된다 (integration-hub-map) ---------- */
+const FLIP=1.7,FLIP_LEN=35*F,JOIN=FLIP+FLIP_LEN+.12,PIPE=JOIN+12*F;
+const HUB={x:960,y:500,w:560,h:360};
+const FILES=['linked_list.py','hash_map.py','min_heap.py','store.py','commands.py'];
+const ROLES=['쓴 순서를 기억','키로 값을 찾기','먼저 만료될 키 찾기','한도와 만료 관리','입력을 명령으로'];
+const SPOTS=[[290,320],[290,690],[960,860],[1630,690],[1630,320]];
+const GLYPH=[(x,y,c)=>{box(x-26,y-10,20,20,5,null,c,4);box(x+6,y-10,20,20,5,null,c,4);line(x-6,y,x+6,y,c,4)},
+ (x,y,c)=>{for(let i=0;i<4;i++)box(x-22+(i%2)*24,y-22+(i>>1)*24,20,20,5,i===1?c:null,c,4)},
+ (x,y,c)=>{line(x,y-14,x-18,y+14,c,4);line(x,y-14,x+18,y+14,c,4);[[0,-15],[-18,14],[18,14]].forEach(([a,b])=>box(x+a-8,y+b-8,16,16,8,c))},
+ (x,y,c)=>{for(let i=0;i<3;i++)box(x-24,y-23+i*17,48,12,5,i===1?c:null,c,4)},
+ (x,y,c)=>{line(x-20,y-14,x-6,y,c,5);line(x-6,y,x-20,y+14,c,5);line(x+2,y+16,x+22,y+16,c,5)}];
+/** 부품 카드 가장자리에서 가운데 카드 가장자리로 가는 관 */
+const PIPES=SPOTS.map(([x,y])=>{if(x===HUB.x)return curve([x,y-60],[x,y-90],[x,HUB.y+HUB.h/2+40],[x,HUB.y+HUB.h/2]);
+ const d=x<HUB.x?1:-1,a=[x+d*190,y],b=[HUB.x-d*HUB.w/2,HUB.y+(y<HUB.y?-70:70)];return curve(a,[a[0]+d*110,a[1]],[b[0]-d*110,b[1]],b)});
+function hubFront(){box(HUB.x-280,HUB.y-180,560,360,26,C.white,C.line,3);text('만든 부품',HUB.x-236,HUB.y-126,34,C.ink,{w:700});text('5개',HUB.x+236,HUB.y-126,34,C.blue,{w:700,a:'right'});
+ FILES.forEach((f,i)=>{const y=HUB.y-66+i*50;box(HUB.x-236,y-13,26,26,13,C.tint);box(HUB.x-229,y-6,12,12,6,C.blue);text(f,HUB.x-190,y+1,28,C.ink,{mono:1})})}
+function hubBack(t){box(HUB.x-280,HUB.y-180,560,360,26,C.blue);text('Mini Redis',HUB.x,HUB.y-40,78,C.white,{w:700,a:'center'});text('python3 main.py',HUB.x,HUB.y+44,32,C.pale,{mono:1,a:'center'});
+ fade(seg(t,PIPE+.4,PIPE+.8),()=>{box(HUB.x-130,HUB.y+88,260,54,27,C.white);text('부품 5개 연결됨',HUB.x,HUB.y+116,26,C.blue,{w:600,a:'center'})})}
+function drawHub(t){const turn=seg(t,FLIP,FLIP+FLIP_LEN,p=>1-Math.pow(1-p,3))*180,windup=-7*pulse(t,FLIP-.45,FLIP-.12,FLIP+.05),ry=turn+windup;
+ PIPES.forEach(p=>{const grow=seg(t,PIPE,PIPE+10*F,out);strokePath(p,grow,C.tint,20);strokePath(p,grow,C.blue,8);});
+ fade(seg(t,PIPE+.35,PIPE+.6),()=>PIPES.forEach((p,i)=>strokePath(p,1,C.white,5,[16,74],-(t*140+i*31))));
+ const breath=1+.012*Math.sin((t-PIPE)*2.4)*seg(t,PIPE+.5,PIPE+1.2);
+ view({px:HUB.x,py:HUB.y,sx:HUB.x,sy:HUB.y,ry:ry>90?ry-180:ry,d:1700,s:lerp(.94,1,seg(t,.2,.7,out))*breath},()=>fade(seg(t,.2,.6),()=>{shadow(outline(HUB.x-270,HUB.y-150,540,350,26),34,.24);if(ry>90)hubBack(t);else hubFront()}));
+ // 카드가 옆면을 보이는 순간에만 짧게 빛난다
+ const edge=FLIP+FLIP_LEN*(1-Math.cbrt(.5)),flash=pulse(t,edge-F,edge+F,edge+4*F);fade(flash,()=>{const g=ctx.createRadialGradient(HUB.x,HUB.y,0,HUB.x,HUB.y,300);g.addColorStop(0,'rgba(120,150,255,.95)');g.addColorStop(1,'rgba(120,150,255,0)');ctx.save();ctx.translate(HUB.x,0);ctx.scale(.22,1);ctx.translate(-HUB.x,0);ctx.fillStyle=g;ctx.fillRect(HUB.x-320,HUB.y-320,640,640);ctx.restore()});
+ const pop=clamp((t-JOIN)/(10*F)),k=pop<=0?0:1+2.2*Math.pow(pop-1,3)+1.2*Math.pow(pop-1,2);
+ if(k>0)SPOTS.forEach(([x,y],i)=>fade(seg(t,JOIN,JOIN+.1),()=>{ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.save();ctx.shadowColor='rgba(13,39,150,.16)';ctx.shadowBlur=26;ctx.shadowOffsetY=10;box(-190,-60,380,120,22,C.white);ctx.restore();box(-190,-60,380,120,22,null,C.line);
+  box(-170,-38,76,76,18,C.tint);GLYPH[i](-132,0,C.blue);text(PARTS[i],-74,-17,29,C.ink,{w:700});text(ROLES[i],-74,22,24,C.mute);ctx.restore()}))}
+
+/* ---------- Step 8: 테스트 묶음이 한 장씩 쌓이며 더미를 누른다 (list-stack-press) ---------- */
+const TOTAL=TESTS.reduce((a,b)=>a+b[1],0);
+const GROUPS=(()=>{const known=[['이중 연결 리스트',['linked_list']],['해시맵',['hash_map']],['최소 힙',['min_heap']],['저장소 엔진',['store']],['명령 처리',['parser','commands','repl']]],used=known.flatMap(g=>g[1]);
+ const all=TESTS.map(([n,c])=>[n.replace('test_',''),c]),pick=(name,has)=>{const own=all.filter(([n])=>has(n));return{name,files:own.length,count:own.reduce((a,b)=>a+b[1],0)}};
+ return[...known.map(([n,f])=>pick(n,x=>f.includes(x))),pick('보너스와 시연',x=>!used.includes(x))].reduce((r,g)=>[...r,{...g,before:r.reduce((a,b)=>a+b.count,0)}],[])})();
+const CUE=i=>1.5+i*.58,FLY=22*F,LAST_CUE=CUE(GROUPS.length-1);
+/** 자리마다 숫자 띠를 굴려 from에서 to로 넘긴다 */
+function digitRoll(from,to,p,x,y,size,color){const wd=width('0',size,{mono:1,w:600}),lh=size*1.1,n=String(TOTAL).length;ctx.save();ctx.beginPath();ctx.rect(x-4,y-lh/2,wd*n+8,lh);ctx.clip();
+ for(let d=0;d<n;d++){const u=10**(n-1-d),a=Math.floor(from/u)%10,step=(Math.floor(to/u)%10-a+10)%10,pos=a+step*p,i=Math.floor(pos);
+  for(const j of[i,i+1])fade(to<u&&u>1?.18:1,()=>text(String(j%10),x+d*wd,y+(j-pos)*lh,size,color,{mono:1,w:600}))}ctx.restore()}
+function drawTests(t){const press=GROUPS.reduce((s,g,i)=>s+(i&&t>CUE(i)?10*pulse(t,CUE(i),CUE(i)+4*F,CUE(i)+10*F):0),0),landed=GROUPS.filter((g,i)=>t>=CUE(i)).length;
+ GROUPS.forEach((g,i)=>{const c=CUE(i),q=clamp((t-c+FLY)/FLY);if(q<=0)return;const p=out(q),z=1-p,y=236+i*108+z*620+(i<landed-1||t>=c+.01?press:0),tilt=(i%2?1:-1)*2.4*z*Math.PI/180,k=1+.06*z;
+  ctx.save();ctx.translate(620,y+48);ctx.rotate(tilt);ctx.scale(k,k);ctx.save();ctx.shadowColor='rgba(13,39,150,'+lerp(.12,.26,z)+')';ctx.shadowBlur=lerp(8,60,z);ctx.shadowOffsetY=lerp(3,42,z);box(-520,-48,1040,96,16,C.white);ctx.restore();box(-520,-48,1040,96,16,null,C.line);
+  text(g.name,-490,-13,29,C.ink,{w:700});text('파일 '+g.files+'개',-490,23,23,C.mute);text(String(g.count),490,1,38,C.blue,{mono:1,w:600,a:'right'});
+  // 카드가 멈춘 뒤에 통과 표시가 따라온다
+  const per=Math.max(24,Math.ceil(g.count/3)),rows=Math.ceil(g.count/per);for(let j=0;j<g.count;j++){const on=seg(t,c+.1+j/g.count*.32,c+.2+j/g.count*.32,out),dx=-220+(j%per)*Math.min(24,590/per),dy=(Math.floor(j/per)-(rows-1)/2)*25;ctx.beginPath();ctx.arc(dx,dy,7+on*(1-on)*8,0,7);ctx.fillStyle=mix(C.line,C.blue,on);ctx.fill()}
+  const sweep=seg(t,LAST_CUE+.75,LAST_CUE+1.35,x=>x);if(sweep>0&&sweep<1){ctx.beginPath();ctx.roundRect(-520,-48,1040,96,16);ctx.clip();const x=lerp(-900,900,sweep)-i*28,s=ctx.createLinearGradient(x-150,0,x+150,40);s.addColorStop(0,'rgba(120,150,255,0)');s.addColorStop(.5,'rgba(120,150,255,.32)');s.addColorStop(1,'rgba(120,150,255,0)');ctx.fillStyle=s;ctx.fillRect(-520,-48,1040,96)}
+  ctx.restore()});
+ // 첫 카드보다 숫자판이 먼저 나와 시선을 모은다
+ const a=seg(t,.45,.85,out),g=GROUPS[Math.max(0,landed-1)],roll=landed?seg(t,CUE(landed-1),CUE(landed-1)+9*F,out):0,done=landed===GROUPS.length&&roll===1;
+ fade(a,()=>{ctx.save();ctx.translate(1355,330);ctx.scale(lerp(.9,1,a),lerp(.9,1,a));text('통과한 테스트',0,-104,30,C.mute,{a:'center'});const w=width('0',120,{mono:1,w:600})*String(TOTAL).length;digitRoll(landed?g.before:0,landed?g.before+g.count:0,roll,-w/2,6,120,done?C.blue:C.ink);text(done?TOTAL+'개 모두 통과':'전체 '+TOTAL+'개',0,102,30,done?C.blue:C.mute,{a:'center',w:600});ctx.restore()})}
+
+/* ---------- 요약: 증거 화면이 한 칸씩 넘어가고 동사가 바뀐다 (word-relay-filmstrip) ---------- */
+const VERBS=['찾습니다','비웁니다','만료시킵니다'],NOTES=['해시맵이 버킷을 바로 찾습니다.','LRU 리스트의 맨 뒤부터 지웁니다.','힙의 맨 위가 먼저 만료됩니다.'];
+const CUT=[0,2.9,5.7],REEL={x:100,w:820,h:460,gap:90,cy:540};
+const outputOf=(cmds,line)=>cmds.find(c=>c.line===line).out;
+const LRU_STEPS=DATA.lru[DATA.lru.length-1].steps,LRU_PEAK=LRU_STEPS.reduce((a,b)=>b.s.used>a.s.used?b:a).s,LRU_END=LRU_STEPS[LRU_STEPS.length-1].s;
+function shell(rows){rows.forEach(([kind,s],i)=>{const y=104+i*84;if(kind==='in'){text('>',44,y,36,'#7d8ab5',{mono:1});text(s,84,y,36,C.white,{mono:1})}else text(s,84,y,36,kind==='wait'?'#f5b95e':'#8ea6ff',{mono:kind==='out',w:600})})}
+const FRAMES=[{dark:1,draw(){shell([['in',DATA.engine[0].line],['out',DATA.engine[0].out],['in','GET user:1'],['out',outputOf(DATA.engine,'GET user:1')]])}},
+ {draw(){text('used_memory',44,72,30,C.mute,{mono:1});text(LRU_PEAK.used+' → '+LRU_END.used,776,72,44,C.ink,{mono:1,w:600,a:'right'});const s=732/40;box(44,112,732,56,12,C.bg,C.line);let c=0;
+  LRU_PEAK.mem.forEach(([id,n])=>{const gone=!LRU_END.lru.includes(id);box(44+c*s+4,116,n*s-8,48,9,gone?C.redT:C.blue,gone?C.red:null,3);text(id,44+(c+n/2)*s,141,24,gone?C.red:C.white,{mono:1,w:600,a:'center'});c+=n});
+  line(44+LRU_PEAK.max*s,98,44+LRU_PEAK.max*s,186,C.ink,4);text('한도 '+LRU_PEAK.max,44+LRU_PEAK.max*s,214,26,C.ink,{a:'center',w:600});
+  LRU_PEAK.lru.forEach((id,i)=>{const gone=!LRU_END.lru.includes(id),x=44+i*250;box(x,286,212,92,14,gone?C.redT:C.tint,gone?C.red:C.blue,3,gone?[9,7]:null);text(id,x+106,333,32,gone?C.red:C.ink,{mono:1,w:600,a:'center'});if(i)arrow(x-34,332,x-4,332,C.blue,4,10)});text('최근',44,414,26,C.mute);text('제거',756,414,26,C.red,{a:'right'})}},
+ {dark:1,draw(){const i=DATA.result.findIndex(c=>c.line.startsWith('EXPIRE')),e=DATA.result[i],w=DATA.result.slice(i).find(c=>c.line.startsWith('@sleep')),j=DATA.result.indexOf(w),ttl=DATA.result.slice(j).find(c=>c.line.startsWith('TTL'));shell([['in',e.line],['wait',w.line.split(' ')[1]+'초 기다립니다'],['in',ttl.line],['out',ttl.out]])}}];
+/** 글자가 가려진 칸 아래에서 하나씩 올라오고, 다음 말이 오기 전에 먼저 위로 빠진다 */
+function relay(word,x,y,size,color,start,end,t){const h=size*1.3,leave=seg(t,end-8*F,end,p=>p*p);ctx.save();ctx.beginPath();ctx.rect(x-10,y-h/2,900,h);ctx.clip();
+ [...word].forEach((ch,i)=>{const p=seg(t,start+i*1.6*F,start+(i*1.6+16)*F,out);if(p>0&&leave<1)text(ch,x+width(word.slice(0,i),size,{w:700}),y+(1-p)*h-leave*h,size,mix(color,C.mute,seg(t,end-14*F,end-6*F)),{w:700})});ctx.restore()}
+function drawRelay(t){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);const n=CUT.filter(c=>t>=c).length-1,pos=CUT.reduce((s,c,i)=>s+(i?seg(t,c-8*F,c+10*F):0),0);
+ fade(seg(t,.05,.5),()=>FRAMES.forEach((f,i)=>{const d=Math.min(1,Math.abs(i-pos)),y=REEL.cy+(i-pos)*(REEL.h+REEL.gap),k=1-.06*d;if(Math.abs(i-pos)>1.6)return;ctx.save();ctx.translate(REEL.x+REEL.w/2,y);ctx.scale(k,k);ctx.translate(-REEL.w/2,-REEL.h/2);
+  ctx.save();ctx.shadowColor='rgba(13,39,150,'+.22*(1-d)+')';ctx.shadowBlur=50;ctx.shadowOffsetY=18;box(0,0,REEL.w,REEL.h,26,f.dark?C.ink:C.white);ctx.restore();if(!f.dark)box(0,0,REEL.w,REEL.h,26,null,C.line);f.draw();fade(.68*d,()=>box(-3,-3,REEL.w+6,REEL.h+6,28,C.bg));ctx.restore()}));
+ const start=n?CUT[n]+7*F:.7,end=CUT[n+1]??1e3,near=CUT.slice(1).reduce((m,c)=>t>=c-8*F&&t<c+26*F?(t<c?1-seg(t,c-8*F,c-2*F):seg(t,c+10*F,c+26*F)):m,seg(t,.6,1.1));
+ line(REEL.x+REEL.w+10,REEL.cy,lerp(REEL.x+REEL.w+10,990,near),REEL.cy,C.blue,4);
+ fade(seg(t,.3,.8),()=>text('작은 Redis는',1030,REEL.cy-78,84,C.mute,{w:500}));
+ relay(VERBS[n],1030,REEL.cy+62,126,C.blue,start,end,t);
+ fade(seg(t,start,start+.3)*(1-seg(t,end-10*F,end-2*F)),()=>{text((n+1)+' / '+VERBS.length,1034,REEL.cy-190,30,C.blue,{mono:1,w:600});text(NOTES[n],1034,REEL.cy+196,34,C.ink)})}
+
+/* ---------- 완성: 끝말이 세로로 굴러 답에 멈춘다 (vertical-word-roll-blur-cycle) ---------- */
+const REELWORDS=['연결 리스트','해시맵','최소 힙','작은 Redis'],ROLL_AT=[1.5,2.55,3.6],ROLL_LEN=.62;
+const settle=u=>{const b=u-1;return .7*(1-Math.pow(1-u,5))+.3*(1+2.7*b*b*b+1.7*b*b)};
+/** 세로 방향으로만 흐린 글자. 여러 번 겹쳐 그리므로 모든 브라우저에서 같다. */
+function blurY(s,x,y,size,color,alpha,b){if(b<.4)return fade(alpha,()=>text(s,x,y,size,color,{w:700}));for(let i=-9;i<=9;i++)fade(alpha*.115*Math.exp(-i*i/40),()=>text(s,x,y+i*b*.24,size,color,{w:700}))}
+function wordRoll(t,x,y,size){const row=size*1.32,at=q=>ROLL_AT.reduce((s,a)=>s+settle(clamp((q-a)/ROLL_LEN)),0),pos=at(t),speed=Math.abs(at(t+F)-at(t))*14;ctx.save();ctx.beginPath();ctx.rect(x-10,y-row*1.5,900,row*3);ctx.clip();
+ REELWORDS.forEach((w,i)=>{const d=Math.abs(i-pos);if(d>2)return;const last=i===REELWORDS.length-1,rest=last?1:1-seg(t,ROLL_AT[2]+1.1,ROLL_AT[2]+1.7),a=(d<1?1-.65*d:Math.max(.08,.35-.27*(d-1)))*rest;blurY(w,x,y+(i-pos)*row,size,mix(C.pale,C.white,clamp(1-2.4*d)),a,(d<1?9*d:9+5*(d-1))+speed)});ctx.restore()}
+
+/* ---------- 처음과 끝 ---------- */
+function drawIntro(t){ctx.fillStyle=C.blue;ctx.fillRect(0,0,W,H);const o=seg(t,4.6,5.3);
+ fade(1-o,()=>{const rows=[['SET user:1 "Alice"',.7,'OK'],['GET user:1',2.4,'"Alice"']];rows.forEach(([c,s,r],i)=>{const y=400+i*200,n=Math.floor(c.length*clamp((t-s)/.9));if(t<s-.4)return;text('mini-redis>',220,y,60,C.pale,{mono:1});const x=220+width('mini-redis> ',60,{mono:1});text(c.slice(0,n),x,y,60,C.white,{mono:1,w:600});if(n<c.length)box(x+width(c.slice(0,n),60,{mono:1,w:600})+4,y-34,28,68,3,C.white);fade(seg(t,s+1.1,s+1.3),()=>text(r,220,y+88,60,C.white,{mono:1,w:600}))})});
+ if(t>4.8)drawHeadline(t);
+ fade(seg(t,TYPE.e+.25,TYPE.e+.65),()=>text('가이드 8단계의 과정과 결과',104,710,42,C.pale));
+ fade(seg(t,TYPE.e-.2,TYPE.e+.4),()=>tower([],-1,t,{dark:1}))}
+function drawEnd(t){ctx.fillStyle=C.blue;ctx.fillRect(0,0,W,H);fade(seg(t,.5,1),()=>{text('직접 만든',100,350,110,C.white,{w:700});wordRoll(t,100+width('직접 만든 ',110,{w:700}),350,110)});
+ [['테스트',TOTAL+'개 모두 통과'],['가이드 시나리오',REAL.length+'개 명령 출력 일치'],['직접 실행','python3 main.py']].forEach((r,i)=>fade(seg(t,4.4+i*.3,4.9+i*.3),()=>{text(r[0],104,690+i*76,38,C.pale);text(r[1],430,690+i*76,42,C.white,{w:600,mono:i===2})}));
+ for(let i=0;i<5;i++){const s=slot(i),q=seg(t,.2+i*.12,.7+i*.12,out);fade(q,()=>{box(s.x,s.y-(1-q)*60,s.w,s.h,12,C.white);text(PARTS[i],s.cx,s.cy-(1-q)*60,26,C.blue,{a:'center',w:600})})}}
+
+const TH=1/3;
+const step=(i,sc)=>({...sc,draw(t){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);const end=sc.dur-1,f=sc.fill(seg(t,end+.55,sc.dur));tower(f,sc.active,t,{checks:sc.checks?seg(t,LAST_CUE+.3,LAST_CUE+1.3):0});header(sc,t);
+ if(sc.dock!=null)dock(seg(t,end,end+.85),sc.dock,()=>sc.body(t));else fade((sc.soft?seg(t,.1,.6):1)*(1-(sc.stay?0:seg(t,sc.dur-.4,sc.dur))),()=>sc.body(t));caption(sc,t)}});
+const SCENES=[
+{name:'소개',dur:10.4,draw:drawIntro,caps:[[0,'가이드 8단계를 따라 작은 Redis를 아래부터 쌓습니다.']]},
+step(1,{wipe:1,name:'Step 1',step:'Step 1',title:'이중 연결 리스트',file:'linked_list.py',dur:12.6,active:0,dock:0,fill:p=>[p],body:drawList,caps:[[.6,'양 끝에 빈 노드를 두면 빈 리스트를 따로 처리하지 않아도 됩니다.'],[3,'새 키는 항상 맨 앞에 넣습니다.'],[6.4,'다시 쓴 키는 앞뒤 연결만 바꿔 맨 앞으로 옮깁니다. O(1)입니다.'],[9,'자리가 모자라면 맨 뒤, 가장 오래 안 쓴 키를 뺍니다.']]}),
+step(2,{name:'Step 2',step:'Step 2',title:'해시맵',file:'hash_map.py',dur:19,active:1,dock:1,fill:p=>[1,p],body:drawHash,caps:[[.6,'키를 한 바이트씩 섞어 숫자 하나로 만듭니다.'],[4.4,'버킷 수로 나눈 나머지가 키의 자리입니다.'],[7.7,'키를 계속 넣으며 버킷이 얼마나 찼는지 봅니다.'],[11.6,'7번째 키에서 0.875가 되어 기준 0.75를 넘었습니다.'],[13.2,'버킷을 2배로 늘리고 모든 키의 자리를 다시 계산합니다.']]}),
+step(3,{name:'Step 3',step:'Step 3',title:'최소 힙',file:'min_heap.py',dur:14.8,active:2,dock:2,fill:p=>[1,1,p],body:drawHeap,caps:[[.6,'새 값은 배열 맨 끝에 넣습니다.'],[2.8,'부모보다 작으면 자리를 바꿔 위로 올립니다.'],[6.6,'8초는 두 번 올라가 맨 위에 도착합니다.'],[10.8,'맨 위를 꺼내면 맨 끝 값이 그 자리로 옵니다.'],[12,'더 작은 자식과 바꾸면 다시 가장 작은 값이 맨 위입니다.']]}),
+step(4,{name:'Step 4',step:'Step 4',title:'저장소 엔진',file:'store.py',dur:14.2,active:3,fill:p=>[1,1,1,p*TH],body:drawEngine,caps:[[.6,'세 부품을 꺼내 하나로 조립합니다.'],[4.6,'해시맵 엔트리는 값과 함께 LRU 노드의 위치를 기억합니다.'],[8,'점선이 그 연결입니다. 키를 찾으면 노드도 바로 찾습니다.'],[10.8,'그래서 GET은 노드를 곧바로 맨 앞으로 옮깁니다.']]}),
+step(5,{name:'Step 5',step:'Step 5',title:'LRU 자동 제거',file:'store.py',dur:16.6,active:3,soft:1,stay:1,fill:p=>[1,1,1,TH+p*TH],body(t){terminal(LRU,t);machine(LRU,t)},caps:[[.6,'메모리 한도를 30바이트로 정합니다.'],[2.3,'키와 값의 바이트 수를 더해 사용량을 셉니다. 11, 그다음 20.'],[6.4,'Charlie를 저장하면 33바이트가 되어 한도를 넘습니다.'],[10.6,'맨 뒤의 user:1을 해시맵, LRU, 메모리에서 함께 지웁니다.'],[14.1,'22바이트로 돌아왔습니다. 가이드의 계산과 같습니다.']]}),
+step(6,{name:'Step 6',step:'Step 6',title:'TTL 만료',file:'store.py',dur:19.4,active:3,stay:0,fill:p=>[1,1,1,2*TH+p*TH],body(t){terminal(TTL,t);machine(TTL,t)},caps:[[.6,'만료 시각은 엔트리와 힙 두 곳에 적습니다.'],[5,'덮어쓰면 TTL이 사라집니다. 힙에는 낡은 기록이 남습니다.'],[8.2,'시간이 지나도 키는 다음 명령이 올 때까지 그대로입니다.'],[10.2,'엔트리의 만료 시각과 다른 낡은 기록은 버리고 키는 남깁니다.'],[13.8,'user:2는 만료 시각이 같으므로 실제로 지웁니다.']]}),
+{name:'둘러보기',wipe:1,light:1,dur:13.4,draw(t){drawTour(t);caption(this,t)},caps:[[.4,'완성한 저장소 안을 가까이에서 봅니다.'],[2.6,'해시맵은 키로 값을 바로 찾습니다.'],[5,'LRU 리스트는 키를 쓴 순서대로 놓습니다.'],[7.6,'힙은 가장 먼저 만료될 키를 맨 앞에 둡니다.'],[10.4,'값, 쓴 순서, 만료 시각을 세 구조가 나눠 맡습니다.']]},
+step(7,{name:'Step 7',step:'Step 7',title:'명령 처리',file:'parser.py, commands.py',wipe:1,dur:14.3,active:4,dock:4,fill:p=>[1,1,1,1,p],body:drawParse,caps:[[.6,'공백으로 나누되, 큰따옴표 안의 공백은 그대로 둡니다.'],[5.9,'나눈 토큰이 명령 처리로 넘어갑니다.'],[7.2,'dict를 쓸 수 없으므로 if/elif로 명령을 찾습니다.'],[9.9,'저장소가 일을 마치면 결과를 출력합니다.']]}),
+{name:'연결',dur:8.6,draw(t){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);header({step:'연결',title:'하나의 Mini Redis',file:'main.py'},t);fade(1-seg(t,8.2,8.6),()=>drawHub(t));caption(this,t)},caps:[[.4,'지금까지 만든 부품은 다섯 개입니다.'],[JOIN,'다섯 부품이 이어져 하나의 프로그램이 됩니다.']]},
+step(8,{name:'Step 8',step:'Step 8',title:'테스트',file:'tests/',dur:10.2,active:-1,checks:1,soft:1,fill:()=>[1,1,1,1,1],body:drawTests,caps:[[.6,'층마다 테스트로 확인합니다.'],[3.4,'TTL은 가짜 시계로 시간을 넘겨 기다리지 않고 확인합니다.'],[6.2,'모든 층이 통과했습니다. 이제 실행합니다.']]}),
+step(9,{name:'결과',step:'결과',title:'가이드 시나리오 실행',file:'main.py',dur:27.6,active:-1,soft:1,stay:1,fill:()=>[1,1,1,1,1],body:drawResult,caps:[[.6,'가이드 5장의 명령을 순서대로 입력합니다.'],[5.4,'세 번째 키를 저장하자 user:1이 제거됩니다.'],[9.2,'제거된 키를 조회하면 (nil)이 나옵니다.'],[10.4,'사용량 22, 제거한 키 1개입니다.'],[11.8,'user:2에 3초 만료를 겁니다.'],[17.3,'3초 뒤 user:2는 사라지고 TTL은 -2가 됩니다.'],[21.4,'한도보다 큰 값과 없는 명령은 에러로 막습니다.'],[24.6,'모든 출력이 가이드와 같습니다.']]}),
+{name:'요약',dur:8.8,draw:drawRelay,caps:VERBS.map((v,i)=>[CUT[i],'작은 Redis는 '+v+'. '+NOTES[i]])},
+{name:'완성',wipe:1,dur:9,draw:drawEnd,caps:[[0,'작은 Redis가 완성됐습니다.']]}];
+let acc=0;for(const s of SCENES){s.at=acc;acc+=s.dur}
+const DURATION=acc,WIPE=.7;
+const sceneAt=t=>{let i=0;while(i+1<SCENES.length&&SCENES[i+1].at<=t)i++;return i};
+function render(t){t=Math.max(0,Math.min(DURATION-1e-4,t));const i=sceneAt(t),s=SCENES[i],l=t-s.at;ctx.save();s.draw(l);
+ // 파란 화면과 밝은 화면이 만나는 곳만 화면을 밀어 넘긴다
+ if(s.wipe&&l<WIPE){const p=ease(l/WIPE),prev=SCENES[i-1];ctx.beginPath();ctx.rect(0,0,W,H*(1-p));ctx.clip();prev.draw(prev.dur-1e-4)}
+ ctx.restore()}
+
+/* ---------- 재생 ---------- */
+const $=id=>document.getElementById(id),fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+let now=0,playing=false,last=0,said='';
+$('track').innerHTML=SCENES.map(s=>'<button style="flex-grow:'+s.dur+'" aria-label="'+s.name+' 장면으로 이동"><i><b></b></i>'+s.name+'</button>').join('');
+const bars=[...$('track').children];
+function show(){render(now);const i=sceneAt(now);bars.forEach((b,j)=>{b.querySelector('b').style.width=clamp((now-SCENES[j].at)/SCENES[j].dur)*100+'%';b.setAttribute('aria-current',j===i)});$('time').textContent=fmt(now)+' / '+fmt(DURATION);$('play').textContent=playing?'일시 정지':now>=DURATION?'다시 보기':'재생';const c=captionAt(SCENES[i],now-SCENES[i].at);if(c&&c[1]!==said)$('live').textContent=said=c[1]}
+function tick(ts){if(!playing)return;now=Math.min(DURATION,now+Math.min(.1,(ts-last)/1000));last=ts;if(now>=DURATION)playing=false;show();if(playing)requestAnimationFrame(tick)}
+function toggle(on=!playing){if(on&&now>=DURATION)now=0;playing=on;last=performance.now();show();if(on)requestAnimationFrame(tick)}
+/** 장면의 첫 화면은 비어 있으므로 옮긴 뒤 바로 재생한다 */
+function go(t){now=Math.max(0,Math.min(DURATION,t));toggle(true)}
+const jump=d=>{const i=sceneAt(now);go(d<0&&now-SCENES[i].at>1.5?SCENES[i].at:SCENES[Math.max(0,Math.min(SCENES.length-1,i+d))].at)};
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+bars.forEach((b,i)=>b.onclick=()=>go(SCENES[i].at));
+$('play').onclick=()=>toggle();cv.onclick=()=>toggle();$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);$('full').onclick=full;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}else if(e.key==='ArrowLeft')jump(-1);else if(e.key==='ArrowRight')jump(1)});
+/** 캔버스는 글꼴을 스스로 불러오지 않으므로 화면에 쓰는 글자를 모두 미리 불러온다 */
+const GLYPHS=[...new Set(document.scripts[0].textContent+DRAFT.join('')+FINAL.join(''))].join('');
+const fontsReady=Promise.race([Promise.all([400,500,600,700].map(w=>document.fonts.load(w+' 40px "IBM Plex Sans KR"',GLYPHS)).concat([400,500,600].map(w=>document.fonts.load(w+' 40px "IBM Plex Mono"',GLYPHS)))).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
+window.film={duration:DURATION,scenes:SCENES,render,ready:fontsReady,width};
+show();fontsReady.then(()=>{show();if(!/still/.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)toggle(true)});
+</script>
+</body>
+</html>
