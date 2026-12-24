@@ -1,4 +1,4 @@
-"""가이드 모션 그래픽(demo/video/guide.html)이 가이드 문서, 실제 엔진과 같은 내용인지 확인한다."""
+"""가이드 모션 그래픽(demo/video/index.html)이 가이드 문서, 실제 엔진과 같은 내용인지 확인한다."""
 
 import json
 import os
@@ -57,7 +57,7 @@ class GuideMotionTest(unittest.TestCase):
 
     def test_generated_html_is_up_to_date(self):
         """테스트 수만 달라진 경우는 넘어가고, 엔진·가이드·템플릿이 바뀌면 다시 만들게 한다."""
-        with open(os.path.join(ROOT, "demo", "video", "guide.html"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, "demo", "video", "index.html"), encoding="utf-8") as fh:
             html = fh.read()
         tests = json.loads(re.search(r"const TESTS=(\[.*\]);", html).group(1))
         self.assertTrue(html == build_guide.render(tests), "python3 demo/video/build_guide.py 를 다시 실행하세요")

@@ -1,4 +1,4 @@
-/* ---------- 연출 모음. build_guide.py가 guide.html 안에 넣는다. ----------
+/* ---------- 연출 모음. build_guide.py가 index.html 안에 넣는다. ----------
  * video-shotcraft(https://github.com/Vincentwei1021/video-shotcraft, Apache-2.0)의 레시피 문서를 참고해
  * 이 필름의 캔버스와 실제 엔진 데이터에 맞게 새로 구현했다. 구역 제목의 괄호가 참고한 레시피 이름이다.
  * 레시피의 시간 단위는 30fps 프레임이므로 F를 곱해 초로 바꾼다. */

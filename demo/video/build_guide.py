@@ -1,6 +1,6 @@
 """가이드 모션 그래픽 생성기.
 
-    python3 demo/video/build_guide.py      # demo/video/guide.html 을 다시 만든다
+    python3 demo/video/build_guide.py      # demo/video/index.html 을 다시 만든다
 
 docs/01_GUIDE.md의 Step 1~8과 5장 실행 시나리오를 영상처럼 이어 보여 준다.
 리스트 순서, 해시값, 힙 배열, 저장소 상태, 명령 출력은 모두 실제 코드를 실행해 얻는다.
@@ -192,7 +192,7 @@ def render(tests):
 
 
 def main():
-    path = os.path.join(HERE, "guide.html")
+    path = os.path.join(HERE, "index.html")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(render(count_tests()))
     # 화면에 '모두 통과'라고 나오므로 실제로 통과하는지 확인한다.

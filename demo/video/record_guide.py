@@ -1,7 +1,7 @@
-"""guide.html을 영상(guide.mp4)으로 녹화하고 소리를 입힌다. Playwright(Chromium), numpy, ffmpeg가 필요하다.
+"""index.html을 영상(walkthrough.mp4)으로 녹화하고 소리를 입힌다. Playwright(Chromium), numpy, ffmpeg가 필요하다.
 
     python3 demo/video/record_guide.py           # 화면과 소리를 모두 만든다
-    python3 demo/video/record_guide.py --audio   # 이미 있는 guide.mp4의 소리만 바꾼다
+    python3 demo/video/record_guide.py --audio   # 이미 있는 walkthrough.mp4의 소리만 바꾼다
 
 실시간으로 찍지 않고 프레임마다 시각을 지정해 그리므로 끊김이 없다.
 전체를 구간으로 나눠 동시에 녹화한 뒤 이어 붙인다. 소리는 sound.py가 만든다.
@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 import sound
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PAGE = "file://" + os.path.join(HERE, "guide.html") + "#still"
+PAGE = "file://" + os.path.join(HERE, "index.html") + "#still"
 FPS = 30
 WORKERS = 4
 BATCH = 15  # 한 번에 받아 오는 프레임 수
@@ -81,7 +81,7 @@ def record_picture(total, folder):
 
 
 def main():
-    target = os.path.join(HERE, "guide.mp4")
+    target = os.path.join(HERE, "walkthrough.mp4")
     film = read_film()
     total = round(film["duration"] * FPS)
     with tempfile.TemporaryDirectory() as folder:

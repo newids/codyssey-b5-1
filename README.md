@@ -92,16 +92,16 @@ python3 demo/player/build_motion.py
 
 ### 가이드 모션 그래픽
 
-웹에서 바로 보기: [재생기](https://newids.github.io/codyssey-b5-1/guide.html) · [영상](https://newids.github.io/codyssey-b5-1/guide.mp4) (`main`에 병합한 뒤 열립니다)
+웹에서 바로 보기: [재생기](https://newids.github.io/codyssey-b5-1/video/) · [영상](https://newids.github.io/codyssey-b5-1/video/walkthrough.mp4) (`main`에 병합한 뒤 열립니다)
 
-`demo/video/guide.html`(재생기)과 [`guide.mp4`](https://newids.github.io/codyssey-b5-1/guide.mp4)(영상, 3분 19초, 한국어 나레이션)는 [`01_GUIDE.md`](docs/01_GUIDE.md)의 Step 1~8을 따라 만드는 과정과 5장 시나리오의 실행 결과를 이어서 보여 줍니다.
+`demo/video/index.html`(재생기)과 [`walkthrough.mp4`](https://newids.github.io/codyssey-b5-1/video/walkthrough.mp4)(영상, 3분 19초, 한국어 나레이션)는 [`01_GUIDE.md`](docs/01_GUIDE.md)의 Step 1~8을 따라 만드는 과정과 5장 시나리오의 실행 결과를 이어서 보여 줍니다.
 재생기에서는 Space로 재생하거나 멈추고, ← →로 장면을 옮깁니다.
 엔진, 가이드, `guide_template.html`, `guide_shots.js`, `guide_cues.js`를 고쳤다면 다시 만듭니다. 영상 녹화에만 Playwright, numpy, ffmpeg가 필요합니다.
-`guide.mp4`는 용량이 커서 저장소에 넣지 않습니다. `main`에 푸시하면 GitHub Actions가 녹화해 배포하고, 내용이 그대로면 전에 녹화한 영상을 씁니다.
+`walkthrough.mp4`는 용량이 커서 저장소에 넣지 않습니다. `main`에 푸시하면 GitHub Actions가 녹화해 배포하고, 내용이 그대로면 전에 녹화한 영상을 씁니다.
 
 ```bash
-python3 demo/video/build_guide.py     # guide.html
-python3 demo/video/record_guide.py    # guide.mp4 (내 컴퓨터에서 확인할 때만, --audio를 붙이면 소리만 교체)
+python3 demo/video/build_guide.py     # index.html
+python3 demo/video/record_guide.py    # walkthrough.mp4 (내 컴퓨터에서 확인할 때만, --audio를 붙이면 소리만 교체)
 python3 demo/video/narration.py       # voice/ (나레이션 대본을 고쳤을 때만, supertonic 필요)
 ```
 
@@ -143,7 +143,7 @@ mini_redis/
 tests/                      # unittest 170개
 demo/                       # 시연 스크립트와 시나리오
 ├── player/                 # 재생기 (index.html, 생성기, 템플릿)
-└── video/                  # 가이드 모션 그래픽 (guide.html, 생성기, 녹화기, 소리, 템플릿)
+└── video/                  # 가이드 모션 그래픽 (index.html, 생성기, 녹화기, 소리, 템플릿)
 docs/                       # 가이드, 학습 자료, 평가 대비 답변서, 실제 사용 예
 STACK_QUEUE_DEQUE.md        # [보너스 2] 스택/큐/덱 조사 문서
 ```
