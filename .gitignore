@@ -18,3 +18,6 @@ htmlcov/
 # Local tool state
 .serena/
 .show-your-work/
+
+# 배포할 때 GitHub Actions에서 녹화한다
+demo/video/*.mp4

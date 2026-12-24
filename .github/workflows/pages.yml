@@ -1,4 +1,5 @@
 # 시연 재생기(index.html)와 가이드 모션 그래픽(guide.html, guide.mp4)을 GitHub Pages에 배포한다.
+# guide.mp4는 저장소에 두지 않고 여기서 녹화한다. 영상 내용이 그대로면 캐시에 있는 파일을 쓴다.
 # 저장소 Settings > Pages > Source를 "GitHub Actions"로 한 번 설정해야 한다.
 name: Deploy demo player
 
@@ -31,6 +32,22 @@ jobs:
       # 재생기가 현재 엔진 코드로 만든 최신 파일인지도 여기서 확인된다.
       - name: Run tests
         run: python3 -m unittest discover -s tests
+      # guide.html에 데이터와 연출 코드가 모두 들어 있으므로 이 두 파일이 영상 내용을 결정한다.
+      - name: Restore recorded video
+        id: video
+        uses: actions/cache@v6
+        with:
+          path: demo/video/guide.mp4
+          key: video-${{ hashFiles('demo/video/guide.html', 'demo/video/record_guide.py') }}
+      - name: Record video
+        if: steps.video.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq ffmpeg
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q playwright==1.66.1
+          "$RUNNER_TEMP/venv/bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/venv/bin/python" demo/video/record_guide.py
       - name: Prepare site
         run: |
           mkdir _site

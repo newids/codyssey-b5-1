@@ -94,13 +94,14 @@ python3 demo/player/build_motion.py
 
 웹에서 바로 보기: [재생기](https://newids.github.io/codyssey-b5-1/guide.html) · [영상](https://newids.github.io/codyssey-b5-1/guide.mp4) (`main`에 병합한 뒤 열립니다)
 
-`demo/video/guide.html`(재생기)과 `demo/video/guide.mp4`(영상, 3분 19초, 소리 없음)는 [`01_GUIDE.md`](docs/01_GUIDE.md)의 Step 1~8을 따라 만드는 과정과 5장 시나리오의 실행 결과를 이어서 보여 줍니다.
+`demo/video/guide.html`(재생기)과 [`guide.mp4`](https://newids.github.io/codyssey-b5-1/guide.mp4)(영상, 3분 19초, 소리 없음)는 [`01_GUIDE.md`](docs/01_GUIDE.md)의 Step 1~8을 따라 만드는 과정과 5장 시나리오의 실행 결과를 이어서 보여 줍니다.
 재생기에서는 Space로 재생하거나 멈추고, ← →로 장면을 옮깁니다.
 엔진, 가이드, `guide_template.html`, `guide_shots.js`를 고쳤다면 다시 만듭니다. 영상 녹화에만 Playwright와 ffmpeg가 필요합니다.
+`guide.mp4`는 용량이 커서 저장소에 넣지 않습니다. `main`에 푸시하면 GitHub Actions가 녹화해 배포하고, 내용이 그대로면 전에 녹화한 영상을 씁니다.
 
 ```bash
 python3 demo/video/build_guide.py     # guide.html
-python3 demo/video/record_guide.py    # guide.mp4
+python3 demo/video/record_guide.py    # guide.mp4 (내 컴퓨터에서 확인할 때만)
 ```
 
 장면 연출은 [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft)(Apache-2.0)의 레시피 문서를 참고해 `guide_shots.js`에 새로 구현했습니다.
@@ -136,7 +137,7 @@ mini_redis/
 tests/                      # unittest 161개
 demo/                       # 시연 스크립트와 시나리오
 ├── player/                 # 재생기 (index.html, 생성기, 템플릿)
-└── video/                  # 가이드 모션 그래픽 (guide.mp4, guide.html, 생성기, 녹화기, 템플릿)
+└── video/                  # 가이드 모션 그래픽 (guide.html, 생성기, 녹화기, 템플릿)
 docs/                       # 가이드, 학습 자료, 평가 대비 답변서, 실제 사용 예
 STACK_QUEUE_DEQUE.md        # [보너스 2] 스택/큐/덱 조사 문서
 ```
